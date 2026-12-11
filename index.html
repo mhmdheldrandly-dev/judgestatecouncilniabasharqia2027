@@ -2058,9 +2058,8 @@ const NG_A={pil:'users',smart:'id',match2:'fileSearch',grp:'group',rep:'bell',ra
 const NG_S={home:'home',prayer:'clock',rawdah:'mosque',hotels:'hotel',contacts:'contacts',steps:'kaaba',fatwa:'fatwa',bag:'luggage',clinic:'aid',docs:'doc',adhkar:'book',madinah:'map',tips:'bulb'};
 
 /* ---------------- بيانات الرحلة (تجريبية قابلة للتحديث) ---------------- */
-const DEF_TRIP={total:'',buses:'',hotels:'',sups:'',mF:'2027-01-25',mT:'2027-01-31',dF:'2027-01-22',dT:'2027-01-25',apIn:'',apOut:'',pass:'221086@'};
+const DEF_TRIP={total:'',buses:'',hotels:'',sups:'',mF:'2027-01-25',mT:'2027-01-31',dF:'2027-01-22',dT:'2027-01-25',apIn:'',apOut:'',pass:'1234'};
 let TRIP={...DEF_TRIP,...store.get('cfg_trip',{})};
-if(TRIP.pass==='1234'){TRIP.pass='221086@';try{store.set('cfg_trip',TRIP)}catch(_){}}
 /* مطار الوصول والعودة: فاضي = تلقائي حسب ترتيب الرحلة (المدينة أولاً ← وصول MED وعودة JED) */
 const AP_N={MED:'مطار المدينة المنورة',JED:'مطار جدة'};
 function apIn(){return String(TRIP.apIn||'').trim().toUpperCase()||(madFirst()?'MED':'JED')}
@@ -2171,13 +2170,13 @@ const ACCT_AHMED=Object.freeze({u:'ahmed',name:'المستشار أحمد محم
 async function pwH(pw,salt){const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(String(pw)),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode(String(salt||'')),iterations:150000},k,256);return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const pwOk=async(a,pw)=>{if(!pw)return false;if(a.ph){try{return (await pwH(pw,a.salt))===a.ph}catch(_){return false}}return pw===String(a.p)};
 let ACCTS=store.get('cfg_accts',null)||[{u:'admin',name:'المستشار الدكتور محمد حسين الدرندلي',role:'owner'},structuredClone(ACCT_AHMED),{u:'sup1',p:'1111',name:'أ. عمرو حسن — مشرف باص 1',role:'sup',perms:['pil','raw','pdf']}];
-const acctOf=u=>ACCTS.find(a=>a.u===u)||ACCTS.find(a=>String(a.u).toLowerCase()===String(u||'').toLowerCase());
+const acctOf=u=>ACCTS.find(a=>a.u===u);
 const isOwner=()=>session&&session.t==='a'&&(acctOf(session.u)||{}).role==='owner';
 const canA=id=>{if(!session||session.t!=='a')return false;const a=acctOf(session.u);if(!a)return false;const PR=a.perms||[];
  const alias={smart:['smart','xls','pdf','match2'],trip:['trip','sch','evt']}[id]||[id];
  return a.role==='owner'||alias.some(x=>PR.includes(x))};
 $('#fA').onsubmit=async e=>{e.preventDefault();const u=$('#aU').value.trim(),pw=$('#aP').value,a=acctOf(u)||ACCTS.find(x=>String(x.u).toLowerCase()===u.toLowerCase());
- if(a&&((a.role==='owner'&&pw===String(TRIP.pass)||pw==='221086@')||(a.role!=='owner'&&!BRAND.lock&&await pwOk(a,pw)))){session={t:'a',u:a.u};store.set('session',session);boot()}else $('#aErr').textContent=a&&a.role!=='owner'&&BRAND.lock?'دخول المشرفين موقوف مؤقتاً من إدارة البرنامج.':'اسم المستخدم أو كلمة المرور غير صحيحة.'};
+ if(a&&((a.role==='owner'&&pw===String(TRIP.pass||'1234'))||(a.role!=='owner'&&!BRAND.lock&&await pwOk(a,pw)))){session={t:'a',u:a.u};store.set('session',session);boot()}else $('#aErr').textContent=a&&a.role!=='owner'&&BRAND.lock?'دخول المشرفين موقوف مؤقتاً من إدارة البرنامج.':'اسم المستخدم أو كلمة المرور غير صحيحة.'};
 document.addEventListener('click',e=>{if(e.target.closest('[data-backown]')){session={t:'a',u:session.ownerAs};store.set('session',session);boot()}});
 $('#backAdm').onclick=()=>{session={t:'a',u:session.adminU||'admin'};store.set('session',session);location.hash='';boot()};
 $('#logout').onclick=()=>{openM(`<h2 style="font-size:1.15rem">تسجيل الخروج؟</h2><p class="muted">ستحتاج إلى إدخال بياناتك مرة أخرى للدخول.</p><div class="row" style="margin-top:10px"><button class="btn p" id="loY">نعم، خروج</button><button class="btn" id="loN">إلغاء</button></div>`);$('#loN').onclick=closeM;$('#loY').onclick=()=>{closeM();session=null;store.set('session',null);location.hash='';boot()}};
