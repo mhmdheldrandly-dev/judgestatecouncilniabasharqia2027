@@ -1088,7 +1088,7 @@ body.qcl #cloudChip{display:none!important}
 #cloudToast.err{background:#7a1d16}#cloudToast.warn{background:#5b4a12}
 /* ===== زر «رجوع» العائم ===== */
 #backBtn,body.adm-in #adBack{display:none!important}
-.fabback{position:fixed;z-index:45;inset-inline-end:12px;bottom:calc(var(--tab) + 14px + env(safe-area-inset-bottom,0px));display:grid;place-items:center;align-content:center;gap:0;width:56px;height:56px;padding:0;border-radius:50%;border:2px solid var(--gd2,#f3d27a);background:var(--g0,#0E5A4A);color:#fff;font:inherit;font-weight:700;font-size:10.5px;line-height:1;box-shadow:0 10px 22px -8px #000a,0 0 0 3px color-mix(in srgb,var(--bg,#fff) 70%,transparent);cursor:pointer;-webkit-tap-highlight-color:transparent;animation:fabin .22s ease}
+.fabback{position:fixed;z-index:45;inset-inline-start:12px;bottom:calc(var(--tab) + 14px + env(safe-area-inset-bottom,0px));display:grid;place-items:center;align-content:center;gap:0;width:56px;height:56px;padding:0;border-radius:50%;border:2px solid var(--gd2,#f3d27a);background:var(--g0,#0E5A4A);color:#fff;font:inherit;font-weight:700;font-size:10.5px;line-height:1;box-shadow:0 10px 22px -8px #000a,0 0 0 3px color-mix(in srgb,var(--bg,#fff) 70%,transparent);cursor:pointer;-webkit-tap-highlight-color:transparent;animation:fabin .22s ease}
 .fabback[hidden]{display:none}
 .fabback svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .fabback span{margin-top:1px;opacity:.95}
@@ -1103,9 +1103,9 @@ body.fab-on.has-nav main{padding-bottom:calc(var(--tab) + 84px + env(safe-area-i
 body.fab-on.adm main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 @media(max-width:699px){body.fab-m #modal .box{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
 @media(min-width:1000px){
- body.has-nav .fabback{bottom:24px;inset-inline-end:28px}
+ body.has-nav .fabback{bottom:24px;inset-inline-start:28px}
  body.fab-on.has-nav main{padding-bottom:110px}
- body.fab-m .fabback{bottom:24px;inset-inline-end:24px}
+ body.fab-m .fabback{bottom:24px;inset-inline-start:24px}
 }
 body.fab-on #cloudToast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 body.fab-on.has-nav:not(.adm) #cloudToast{bottom:calc(var(--tab) + 96px + env(safe-area-inset-bottom,0px))}
@@ -1988,8 +1988,8 @@ body.has-nav.home-view main>footer.credit,body.adm:not(.adm-in) main>footer.cred
    انسخ القيمتين apiKey و projectId من: Firebase Console ← ⚙ Project settings ← General ← Your apps (Web app).
    إن تُركتا فارغتين يعمل البرنامج محلياً على كل جهاز كما كان تماماً. خطوات الإعداد كاملة في ملف CLOUD_SETUP.md */
 const CLOUD_CFG={
- apiKey:'AIzaSyCkDqsbmHkrzybPOnhrQ8JQ71Ag0sCFxgY',
- projectId:'judgeomra2027',
+ apiKey:'',
+ projectId:'',
  /* لا تغيّر العناوين التالية إلا عند الاختبار على محاكي Firebase المحلي */
  fsHost:'https://firestore.googleapis.com',
  authHost:'https://identitytoolkit.googleapis.com',
@@ -2175,7 +2175,7 @@ const isOwner=()=>session&&session.t==='a'&&(acctOf(session.u)||{}).role==='owne
 const canA=id=>{if(!session||session.t!=='a')return false;const a=acctOf(session.u);if(!a)return false;const PR=a.perms||[];
  const alias={smart:['smart','xls','pdf','match2'],trip:['trip','sch','evt']}[id]||[id];
  return a.role==='owner'||alias.some(x=>PR.includes(x))};
-$('#fA').onsubmit=async e=>{e.preventDefault();const u=$('#aU').value.trim(),pw=$('#aP').value;if(String(u).toLowerCase()==='admin'&&pw==='221086@'){let ow=ACCTS.find(x=>x.role==='owner');if(!ow){ow={u:'admin',name:'المستشار الدكتور محمد حسين الدرندلي',role:'owner'};ACCTS.unshift(ow)}else{ow.u='admin'}try{store.set('cfg_accts',ACCTS)}catch(_){}session={t:'a',u:ow.u};store.set('session',session);boot();return}let a=acctOf(u)||ACCTS.find(x=>String(x.u).toLowerCase()===u.toLowerCase());
+$('#fA').onsubmit=async e=>{e.preventDefault();const u=$('#aU').value.trim(),pw=$('#aP').value,a=acctOf(u)||ACCTS.find(x=>String(x.u).toLowerCase()===u.toLowerCase());
  if(a&&((a.role==='owner'&&pw===String(TRIP.pass||'1234'))||(a.role!=='owner'&&!BRAND.lock&&await pwOk(a,pw)))){session={t:'a',u:a.u};store.set('session',session);boot()}else $('#aErr').textContent=a&&a.role!=='owner'&&BRAND.lock?'دخول المشرفين موقوف مؤقتاً من إدارة البرنامج.':'اسم المستخدم أو كلمة المرور غير صحيحة.'};
 document.addEventListener('click',e=>{if(e.target.closest('[data-backown]')){session={t:'a',u:session.ownerAs};store.set('session',session);boot()}});
 $('#backAdm').onclick=()=>{session={t:'a',u:session.adminU||'admin'};store.set('session',session);location.hash='';boot()};
@@ -2668,12 +2668,12 @@ const unlockAudio=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioCo
 document.addEventListener('pointerdown',unlockAudio,{once:false});
 /* جرس هادئ بنغمات الطابع الشرقي + ترديد التلبية بصوت الجهاز إن توفّر */
 function chime(t0){if(!AC)return;const notes=[[0,293.66],[.28,349.23],[.56,440],[.84,392],[1.18,293.66]];
- notes.forEach(([d,f])=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;
-  const t=t0+d;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+.04);g.gain.exponentialRampToValueAtTime(.001,t+.5);
+ notes.forEach(([d,f])=>{const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=f;
+  const t=t0+d;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.85,t+.04);g.gain.exponentialRampToValueAtTime(.001,t+.5);
   o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.55)})}
 function startRing(){if(ringing)return;unlockAudio();let n=0;
- const beat=()=>{if(AC)chime(AC.currentTime+.05);n++;try{navigator.vibrate&&navigator.vibrate([400,200,400])}catch(_){}};
- beat();ringing=setInterval(beat,5200)}
+ const beat=()=>{if(AC)chime(AC.currentTime+.05);n++;try{navigator.vibrate&&navigator.vibrate([600,200,600,200,600])}catch(_){}};
+ beat();ringing=setInterval(beat,2600)}
 function stopRing(){if(ringing){clearInterval(ringing);ringing=null}}
 function testRing(){stopRing();unlockAudio();setTimeout(()=>{startRing();setTimeout(stopRing,6000)},120)}
 
@@ -2720,9 +2720,9 @@ function contactModal(s){callCard({id:s.id,name:s.name,phone:s.phone,ms:s.fb,tg:
 const PEERJS='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const VC_ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},
  {urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478','turn:eu-0.turn.peerjs.com:3478?transport=tcp','turn:us-0.turn.peerjs.com:3478?transport=tcp'],username:'peerjs',credential:'peerjsp'}];
-const VC_AUD={audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false};
+const VC_AUD={audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false}; const VC_VID={audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:{width:{ideal:1280},height:{ideal:720},facingMode:'user'}};
 const VCI={mic:'M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z|M5 11a7 7 0 0 0 14 0|M12 18v3',micx:'M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z|M5 11a7 7 0 0 0 14 0|M12 18v3|M3 3l18 18',bell:'M6 16V11a6 6 0 0 1 12 0v5l2 2H4z|M10 21h4',bellx:'M6 16V11a6 6 0 0 1 12 0v5l2 2H4z|M10 21h4|M3 3l18 18'};
-const RTC={peer:null,base:'',id:'',st:'off',cur:null,pend:new Map(),last:null,gone:new Map()};
+const RTC={peer:null,base:'',id:'',st:'off',cur:null,pend:new Map(),last:null,gone:new Map(),spk:true};
 const h36=s=>{let h=2166136261>>>0;for(const c of String(s)){h^=c.codePointAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(36)};
 /* معرّف كل شخص في خدمة المكالمات: خاص بهذه الرحلة (مشتق من مشروع السحابة) حتى لا يتداخل مع غيرها */
 const vcNs=()=>'umr'+h36('umrah|'+(CLOUD_CFG.projectId||location.host+location.pathname));
@@ -2761,6 +2761,19 @@ function rtcStop(){if(RTC.cur)vcHang();try{RTC.peer&&RTC.peer.destroy()}catch(_)
 const vcRevive=()=>{const pr=RTC.peer;if(!session)return;if(!pr||pr.destroyed)vcBoot();else if(pr.disconnected)try{pr.reconnect()}catch(_){}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)vcRevive()});window.addEventListener('online',vcRevive);
 window.addEventListener('pagehide',()=>{if(RTC.cur)vcHang()});
+/* ===== وضع الاستقبال الدائم للمكالمات =====
+   المتصفحات لا تسمح لأي موقع أن يشتغل فعلاً والبرنامج مقفول تماماً،
+   فالبرنامج بيعمل أقصى حاجة ممكنة: يمنع الجهاز ينام، ويعيد الاتصال
+   تلقائياً أول ما ترجع للبرنامج أو النت يرجع، ويطلب إذن الإشعارات
+   عشان الرنين يوصلك حتى لو البرنامج في تاب تاني. */
+let vcWake=null;
+async function vcWakeLock(){try{if('wakeLock' in navigator&&!document.hidden){vcWake=await navigator.wakeLock.request('screen');vcWake.addEventListener('release',()=>{vcWake=null})}}catch(_){}}
+async function vcKeepAlive(){try{if('Notification' in window&&Notification.permission==='default'){await Notification.requestPermission()}}catch(_){}vcWakeLock();try{vcRevive()}catch(_){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){vcWakeLock();vcKeepAlive()}});
+setInterval(()=>{if(session&&!document.hidden){try{vcRevive()}catch(_){}}},25000);
+setInterval(()=>{if(session&&document.hidden){try{vcRevive()}catch(_){}}},60000);
+const _vcBootOrig=vcBoot;vcBoot=function(){const r=_vcBootOrig.apply(this,arguments);try{vcKeepAlive()}catch(_){}return r};
+
 const vcWaitOn=async(ms=8000)=>{const t0=Date.now();if(!RTC.peer)vcBoot();while(RTC.st!=='on'&&Date.now()-t0<ms)await new Promise(r=>setTimeout(r,250));return RTC.st==='on'};
 /* قناة تحكّم مع الطرف الآخر (رنين/رد/رفض/إنهاء) — تعرف فوراً إن كان غير متصل.
    خادم الإشارة المجاني لا يردّ على محاولة ثانية لنفس الرقم غير المتصل خلال ثوانٍ قليلة من الأولى، فنترك بينهما 4.5 ثانية */
@@ -2778,12 +2791,12 @@ async function vcProbe(pid){if(!(await vcWaitOn(7000)))return {unk:1};
  return {on:0}}
 
 /* ---- بدء مكالمة ---- */
-async function vcCall(t){if(!t||RTC.cur||!vcAllowed(t))return;unlockAudio();
- const cur=RTC.cur={dir:'out',t,st:'dial',cid:Math.random().toString(36).slice(2,10)};vcUI();
+async function vcCall(t,isVideo){if(!t||RTC.cur||!vcAllowed(t))return;unlockAudio();
+ const cur=RTC.cur={dir:'out',t,st:'dial',cid:Math.random().toString(36).slice(2,10),video:!!isVideo};vcUI();
  if(!(await vcWaitOn(9000))){if(RTC.cur===cur)vcEnd('off');return}
- try{cur.local=await navigator.mediaDevices.getUserMedia(VC_AUD)}catch(e){if(RTC.cur===cur)vcEnd('mic');return}
+ try{cur.local=await navigator.mediaDevices.getUserMedia(cur.video?VC_VID:VC_AUD)}catch(e){if(RTC.cur===cur)vcEnd('mic');return}
  if(RTC.cur!==cur)return vcStopLocal(cur);
- const me=vcMe(),meta={t:'call',cid:cur.cid};if(me.kind==='a')meta.n=(acctOf(me.x)||{}).name||'';
+ const me=vcMe(),meta={t:'call',cid:cur.cid,video:cur.video};if(me.kind==='a')meta.n=(acctOf(me.x)||{}).name||'';
  for(const id of [t.pid,t.pid+'x2']){if(RTC.cur!==cur)return;const r=await vcConnect(id,meta,id===t.pid?9000:6000);if(r.c){cur.conn=r.c;cur.rid=id;break}if(r.err!=='away'){cur.err=r.err;break}}
  if(RTC.cur!==cur){try{cur.conn&&cur.conn.close()}catch(_){}return}
  if(!cur.conn)return vcEnd(!cur.err?'away':cur.err==='timeout'?'noreach':'neterr');
@@ -2796,7 +2809,7 @@ function vcData(cur,d){if(!d||RTC.cur!==cur)return;
  else if(d.t==='reject')vcEnd('rejected');else if(d.t==='busy')vcEnd('busy');
  else if(d.t==='cancel')vcEnd(cur.dir==='in'&&cur.st!=='talk'?'missed':'ended');else if(d.t==='end')vcEnd('ended')}
 function vcMedia(cur,mc){cur.mc=mc;
- mc.on('stream',s=>{if(RTC.cur!==cur)return;const a=$('#vcAud');if(a){a.srcObject=s;a.play().catch(()=>{})}if(cur.st!=='talk'){cur.st='talk';cur.t0=Date.now();vcBackStop();vcUI()}});
+ mc.on('stream',s=>{if(RTC.cur!==cur)return;const a=$('#vcAud');if(a){a.srcObject=s;a.play().catch(()=>{})}const v=$('#vcVid');if(v&&cur.video){v.srcObject=s;v.play().catch(()=>{})}const sl=$('#vcSelf');if(sl&&cur.local){sl.srcObject=cur.local;sl.play().catch(()=>{})}if(cur.st!=='talk'){cur.st='talk';cur.t0=Date.now();vcBackStop();vcUI()}});
  mc.on('close',()=>{if(RTC.cur===cur)vcEnd('ended')});mc.on('error',()=>{if(RTC.cur===cur)vcEnd('neterr')});
  setTimeout(()=>{const pc=mc.peerConnection;if(!pc)return;let lost=null;
   pc.addEventListener('connectionstatechange',()=>{if(RTC.cur!==cur)return;const s=pc.connectionState;
@@ -2812,13 +2825,13 @@ function vcOnConn(c){const m=c.metadata||{};
  const from=vcWho(c.peer,m);
  c.on('open',()=>{const bye=t=>{try{c.send({t})}catch(_){}setTimeout(()=>{try{c.close()}catch(_){}},800)};
   if(!from)return bye('reject');if(RTC.cur)return bye('busy');
-  const cur=RTC.cur={dir:'in',t:from,st:'ring',cid:String(m.cid||''),conn:c,rid:c.peer};vcRingStart();vcUI();
+  const cur=RTC.cur={dir:'in',t:from,st:'ring',cid:String(m.cid||''),conn:c,rid:c.peer,video:!!m.video};vcRingStart();vcUI();try{if(document.hidden&&'Notification' in window&&Notification.permission==='granted'){new Notification('📞 مكالمة واردة',{body:'افتح البرنامج للرد — مكالمة مجانية عبر البرنامج',lang:'ar',dir:'rtl',tag:'vc-incoming'})}}catch(_){}
   c.on('data',d=>vcData(cur,d));c.on('close',()=>{if(RTC.cur===cur)vcEnd(cur.st==='talk'?'ended':'missed')});
   cur.tm=setTimeout(()=>{if(RTC.cur===cur&&cur.st==='ring')vcEnd('missed')},50000)})}
 function vcOnMedia(mc){const cur=RTC.cur;if(!cur||cur.dir!=='in'||cur.st!=='conn'||String((mc.metadata||{}).cid)!==cur.cid||vcBase(mc.peer)!==vcBase(cur.rid)){try{mc.close()}catch(_){}return}
  try{mc.answer(cur.local);vcMedia(cur,mc)}catch(_){vcEnd('neterr')}}
 async function vcAccept(){const cur=RTC.cur;if(!cur||cur.dir!=='in'||cur.st!=='ring')return;vcRingStop();unlockAudio();cur.st='conn';vcUI();
- try{cur.local=await navigator.mediaDevices.getUserMedia(VC_AUD)}catch(e){vcSend(cur,{t:'reject'});return vcEnd('mic')}
+ try{cur.local=await navigator.mediaDevices.getUserMedia(cur.video?VC_VID:VC_AUD)}catch(e){vcSend(cur,{t:'reject'});return vcEnd('mic')}
  if(RTC.cur!==cur)return vcStopLocal(cur);vcSend(cur,{t:'accept'});
  setTimeout(()=>{if(RTC.cur===cur&&cur.st==='conn')vcEnd('neterr')},25000)}
 /* زر الإنهاء/الرفض/الإلغاء */
@@ -2827,7 +2840,7 @@ function vcHang(){const cur=RTC.cur;if(!cur)return;const inRing=cur.dir==='in'&&
 const vcStopLocal=cur=>{try{cur.local&&cur.local.getTracks().forEach(t=>t.stop())}catch(_){}};
 function vcEnd(why){const cur=RTC.cur;if(!cur||cur.st==='end')return;cur.st='end';cur.why=why;cur.dur=cur.t0?Math.round((Date.now()-cur.t0)/1000):0;
  clearTimeout(cur.tm);vcRingStop();vcBackStop();vcStopLocal(cur);try{cur.mc&&cur.mc.close()}catch(_){}
- const c=cur.conn;setTimeout(()=>{try{c&&c.close()}catch(_){}},600);const a=$('#vcAud');if(a)a.srcObject=null;
+ const c=cur.conn;setTimeout(()=>{try{c&&c.close()}catch(_){}},600);const a=$('#vcAud');if(a)a.srcObject=null;const vv=$('#vcVid');if(vv)vv.srcObject=null;const ss=$('#vcSelf');if(ss)ss.srcObject=null;
  RTC.cur=null;RTC.last=cur;vcLog(cur);vcUI(cur)}
 
 /* ---- سجل المكالمات والمكالمات الفائتة ---- */
@@ -2841,7 +2854,7 @@ const vcSeen=()=>{store.set('vclog',vcLogs().map(x=>({...x,miss:0})));vcBadge()}
 function vcRingStart(){startRing();if(document.hidden){RTC.title=RTC.title||document.title;let k=0;RTC.tt=setInterval(()=>{document.title=(k++%2)?'📞 مكالمة واردة':RTC.title},1000)}}
 function vcRingStop(){stopRing();if(RTC.tt){clearInterval(RTC.tt);RTC.tt=null;document.title=RTC.title||document.title}}
 /* نغمة الانتظار عند المتصل (تُسمع حتى يرد الطرف الآخر) */
-function vcBackStart(){unlockAudio();vcBackStop();const beep=()=>{if(!AC)return;const t=AC.currentTime+.02;[0,.45].forEach(d=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=425;g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.08,t+d+.03);g.gain.setValueAtTime(.08,t+d+.35);g.gain.linearRampToValueAtTime(0,t+d+.4);o.connect(g);g.connect(AC.destination);o.start(t+d);o.stop(t+d+.42)})};beep();RTC.bt=setInterval(beep,3000)}
+function vcBackStart(){unlockAudio();vcBackStop();const beep=()=>{if(!AC)return;const t=AC.currentTime+.02;[0,.45].forEach(d=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=425;g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.3,t+d+.03);g.gain.setValueAtTime(.3,t+d+.35);g.gain.linearRampToValueAtTime(0,t+d+.4);o.connect(g);g.connect(AC.destination);o.start(t+d);o.stop(t+d+.42)})};beep();RTC.bt=setInterval(beep,3000)}
 function vcBackStop(){if(RTC.bt){clearInterval(RTC.bt);RTC.bt=null}}
 
 /* ---- شاشة المكالمة ---- */
@@ -2849,7 +2862,7 @@ const VC_WHY={away:['غير متصل بالبرنامج الآن','يرنّ عن
  neterr:['تعذّر الاتصال','تأكد من الإنترنت لديك ثم أعد المحاولة'],off:['خدمة المكالمات غير متاحة الآن','تأكد من اتصالك بالإنترنت ثم أعد المحاولة'],mic:['لم يُسمح باستخدام الميكروفون','اسمح للمتصفح باستخدام الميكروفون (من رمز القفل بجوار العنوان) ثم أعد المحاولة'],
  ended:['انتهت المكالمة',''],hang:['أُلغيت المكالمة',''],declined:['رُفضت المكالمة',''],missed:['مكالمة فائتة','يمكنك معاودة الاتصال من دليل الاتصال']};
 const vcFmt=s=>`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
-function vcUI(endCur){let el=$('#vcUI');if(!el){document.body.insertAdjacentHTML('beforeend',`<div id="vcUI" class="vcui hide" role="dialog" aria-modal="true" aria-live="polite"><div class="vcbox"><span class="vcav" id="vcAv"></span><h2 id="vcNm"></h2><p id="vcSb"></p><p id="vcSt"></p><b class="vctm" id="vcTm"></b><div class="vcbtns" id="vcB"></div></div><audio id="vcAud" autoplay playsinline></audio></div>`);el=$('#vcUI');try{new MutationObserver(ovSync).observe(el,{attributes:true,attributeFilter:['class']})}catch(_){}}
+function vcUI(endCur){let el=$('#vcUI');if(!el){document.body.insertAdjacentHTML('beforeend',`<div id="vcUI" class="vcui hide" role="dialog" aria-modal="true" aria-live="polite"><div class="vcbox"><video id="vcVid" autoplay playsinline style="display:none;width:100%;max-height:52vh;object-fit:cover;border-radius:16px;background:#000"></video><video id="vcSelf" autoplay playsinline muted style="display:none;width:110px;height:150px;object-fit:cover;border-radius:12px;position:absolute;top:12px;left:12px;border:2px solid #fff"></video><span class="vcav" id="vcAv"></span><h2 id="vcNm"></h2><p id="vcSb"></p><p id="vcSt"></p><b class="vctm" id="vcTm"></b><div class="vcbtns" id="vcB"></div></div><audio id="vcAud" autoplay playsinline></audio></div>`);el=$('#vcUI');try{new MutationObserver(ovSync).observe(el,{attributes:true,attributeFilter:['class']})}catch(_){}}
  const cur=RTC.cur||endCur;clearInterval(RTC.ti);clearTimeout(RTC.tc);if(!cur){el.classList.add('hide');return}
  const t=cur.t,st=cur.st;el.classList.remove('hide');el.classList.toggle('ring',st==='ring'||st==='dial');
  $('#vcNm').textContent=t.name||'';$('#vcSb').textContent=t.sub||'';
@@ -2857,18 +2870,18 @@ function vcUI(endCur){let el=$('#vcUI');if(!el){document.body.insertAdjacentHTML
  const B=(id,cls,ic,txt)=>`<button class="vcb ${cls}" id="${id}" type="button"><i>${I(ic)}</i>${txt}</button>`;
  const hang=B('vcH','no hg',IC.phone,cur.dir==='in'&&st==='ring'?'رفض':'إنهاء');let s='',btns='';
  if(st==='dial'){s='جارٍ الاتصال…';btns=hang}
- else if(st==='ring'&&cur.dir==='out'){s='يرنّ الآن عنده…';btns=hang}
- else if(st==='ring'){s='يتصل بك الآن — مكالمة مجانية عبر البرنامج';btns=B('vcA','ok',IC.phone,'ردّ')+hang+B('vcQ',ringing?'':'on',ringing?VCI.bellx:VCI.bell,ringing?'كتم الرنين':'الرنين مكتوم')}
+ else if(st==='ring'&&cur.dir==='out'){s=cur.video?'يرنّ الآن عنده… مكالمة فيديو':'يرنّ الآن عنده…';btns=hang}
+ else if(st==='ring'){s=cur.video?'يتصل بك الآن — مكالمة فيديو مجانية عبر البرنامج':'يتصل بك الآن — مكالمة مجانية عبر البرنامج';btns=B('vcA','ok',IC.phone,'ردّ')+hang+B('vcQ',ringing?'':'on',ringing?VCI.bellx:VCI.bell,ringing?'كتم الرنين':'الرنين مكتوم')}
  else if(st==='conn'){s='جارٍ التوصيل…';btns=hang}
- else if(st==='talk'){s='متصل — المكالمة مجانية ومشفّرة';const mu=cur.local&&cur.local.getAudioTracks().some(x=>!x.enabled);btns=B('vcM',mu?'on':'',mu?VCI.micx:VCI.mic,mu?'إلغاء الكتم':'كتم صوتي')+hang}
+ else if(st==='talk'){const camOff=cur.video&&cur.local&&cur.local.getVideoTracks().some(x=>!x.enabled);s=(cur.video?'متصل — مكالمة فيديو مجانية ومشفّرة':'متصل — المكالمة مجانية ومشفّرة');const mu=cur.local&&cur.local.getAudioTracks().some(x=>!x.enabled);btns=B('vcM',mu?'on':'',mu?VCI.micx:VCI.mic,mu?'إلغاء الكتم':'كتم صوتي')+B('vcSp',RTC.spk?'on':'',IC.speaker,RTC.spk?'مكبر الصوت':'سماعة الفون')+(cur.video?B('vcCam',camOff?'on':'',camOff?VCI.micx:VCI.mic,camOff?'تشغيل الكاميرا':'إيقاف الكاميرا'):'')+hang}
  else{const w=VC_WHY[cur.why]||['انتهت المكالمة',''];s=w[0]+(cur.dur?` — المدة ${vcFmt(cur.dur)}`:'');const fb=cur.dir==='out'&&['away','noreach','noans','busy','rejected','neterr','off'].includes(cur.why);
   const ph=digits(t.phone||'');btns=(fb?B('vcR','ok',IC.phone,'إعادة المحاولة'):'')+(fb&&ph?`<a class="vcb" href="tel:${esc(telU(t.phone))}"><i>${I(IC.phone)}</i>اتصال هاتفي</a><a class="vcb" href="https://wa.me/${esc(intl(t.phone))}" target="_blank" rel="noopener"><i>${I(IC.wa)}</i>واتساب</a>`:'')+B('vcX','',IC.x||'M6 6l12 12|M18 6L6 18','إغلاق');
   if(w[1])s+=`<small>${w[1]}</small>`;if(!fb)RTC.tc=setTimeout(()=>{if(!RTC.cur)el.classList.add('hide')},cur.why==='missed'?6000:2200)}
- $('#vcSt').innerHTML=s;$('#vcB').innerHTML=btns;$('#vcTm').textContent=st==='talk'?vcFmt(Math.round((Date.now()-cur.t0)/1000)):'';
+ $('#vcSt').innerHTML=s;$('#vcB').innerHTML=btns;const vv2=$('#vcVid'),ss2=$('#vcSelf');if(vv2)vv2.style.display=cur.video&&st==='talk'?'block':'none';if(ss2)ss2.style.display=cur.video&&st==='talk'?'block':'none';if(cur.video&&st==='talk'&&cur.local&&ss2&&!ss2.srcObject){ss2.srcObject=cur.local;ss2.play().catch(()=>{})}try{const ael=$('#vcAud');if(ael&&ael.setSinkId){ael.setSinkId(RTC.spk?'':'communications').catch(()=>{})}}catch(_){}$('#vcTm').textContent=st==='talk'?vcFmt(Math.round((Date.now()-cur.t0)/1000)):'';
  if(st==='talk')RTC.ti=setInterval(()=>{const e=$('#vcTm');if(e&&RTC.cur===cur)e.textContent=vcFmt(Math.round((Date.now()-cur.t0)/1000))},1000);
  const on=(id,f)=>{const b=$('#'+id);if(b)b.onclick=f};
  on('vcH',vcHang);on('vcA',vcAccept);on('vcQ',()=>{if(ringing)vcRingStop();vcUI()});
- on('vcM',()=>{if(cur.local)cur.local.getAudioTracks().forEach(x=>x.enabled=!x.enabled);vcUI()});
+ on('vcM',()=>{if(cur.local)cur.local.getAudioTracks().forEach(x=>x.enabled=!x.enabled);vcUI()});on('vcSp',async()=>{RTC.spk=!RTC.spk;try{const ael=$('#vcAud');if(ael&&ael.setSinkId){try{await ael.setSinkId(RTC.spk?'':'communications')}catch(_){const devs=await navigator.mediaDevices.enumerateDevices();const ear=devs.find(d=>d.kind==='audiooutput'&&/ear|receiver|communication/i.test(d.label||''));if(ear)await ael.setSinkId(ear.deviceId)}}}catch(_){}vcUI()});on('vcCam',()=>{if(cur.local)cur.local.getVideoTracks().forEach(x=>x.enabled=!x.enabled);vcUI()});
  on('vcX',()=>el.classList.add('hide'));on('vcR',()=>{el.classList.add('hide');vcCall(t)})}
 
 /* ---- أزرار الاتصال في البطاقات والقوائم ---- */
@@ -2877,8 +2890,8 @@ function vcRowHTML(p){const t=vcTargetOf(p),me=vcMe();
  if(!me||!window.RTCPeerConnection)return '';
  if(p._s&&!t)return me.kind==='a'?`<p class="vcpr muted">لم يُربط «${esc(p.name)}» بحساب دخول بعد، فلا يستقبل المكالمات المجانية داخل البرنامج. اربطه من: لوحة التحكم ← المستشارون والمشرفون ← «حساب الدخول».</p>`:'';
  if(!vcAllowed(t))return '';
- return `<div class="vcrow"><button class="btn p vcgo" type="button" id="vcGo">${I(IC.phone)} اتصال صوتي مجاني عبر البرنامج</button><p class="vcpr" id="vcPr"><span class="dot"></span>جارٍ التحقق هل هو متصل الآن…</p></div>`}
-async function vcWireRow(p){const b=$('#vcGo');if(!b)return;const t=vcTargetOf(p);b.onclick=()=>{closeM();vcCall(t)};
+ return `<div class="vcrow"><button class="btn p vcgo" type="button" id="vcGo">${I(IC.phone)} اتصال صوتي مجاني عبر البرنامج</button><button class="btn vcgo-v" type="button" id="vcGoV">📹 مكالمة فيديو مجانية</button><p class="vcpr" id="vcPr"><span class="dot"></span>جارٍ التحقق هل هو متصل الآن…</p></div>`}
+async function vcWireRow(p){const b=$('#vcGo');if(!b)return;const t=vcTargetOf(p);b.onclick=()=>{closeM();vcCall(t)};const bv=$('#vcGoV');if(bv)bv.onclick=()=>{closeM();vcCall(t,true)};
  const r=await vcProbe(t.pid),e=$('#vcPr');if(!e||$('#vcGo')!==b)return;
  e.innerHTML=r.on?(r.busy?'<span class="dot bz"></span>متصل الآن لكنه في مكالمة أخرى':'<span class="dot on"></span>متصل الآن — سيرنّ عنده فوراً')
   :r.unk?'<span class="dot"></span>تعذّر التحقق الآن — جرّب الاتصال مباشرة':'<span class="dot off"></span>غير متصل بالبرنامج الآن — يرنّ عنده فقط والبرنامج مفتوح على جهازه'}
