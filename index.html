@@ -139,6 +139,19 @@ body.adm .nmb>div{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .smr .dcs .sub{display:inline-flex;opacity:.8}
 .vcui{position:fixed;inset:0;z-index:10000;background:radial-gradient(circle at 50% 28%,#1b6b48,#06251a 72%);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px 18px calc(24px + env(safe-area-inset-bottom,0px))}
 .vcui.hide{display:none}
+/* زر الاتصال المباشر في الرئيسية + شاشة المكالمة الكاملة */
+.homecall{display:flex;align-items:center;gap:12px;width:100%;min-height:72px;margin-top:12px;border:0;border-radius:18px;background:linear-gradient(135deg,#0e8a5f,#1f8a4c);color:#fff;font:inherit;cursor:pointer;text-align:start;padding:10px 16px;box-shadow:0 6px 18px #0e8a5f44}
+.homecall b{display:block;font-size:1.25rem}
+.homecall small{display:block;opacity:.9;font-size:.9rem}
+.homecall.hide{display:none!important}
+.vcui.full{padding:0}
+.vcui.full .vcbox{width:100%;height:100%;justify-content:center;gap:8px;padding:24px 18px calc(24px + env(safe-area-inset-bottom,0px))}
+.vcui.full .vcav{width:190px;height:190px;font-size:3rem;margin-bottom:14px}
+.vcui.full h2{font-size:2rem}
+.vcui.full .vctm{font-size:2rem;min-height:1.6em}
+.vcui.full .vcbtns{margin-top:48px;gap:32px}
+.vcui.full .vcb i{width:88px;height:88px}
+.vcui.full .vcb i .ic{width:34px;height:34px}
 .vcbox{width:min(380px,100%);text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px}
 .vcav{width:116px;height:116px;border-radius:50%;background:linear-gradient(145deg,var(--gd2),var(--gd));color:#0d3b26;display:grid;place-items:center;font-size:2.1rem;font-weight:800;overflow:hidden;box-shadow:0 0 0 4px #ffffff26,0 0 0 11px #ffffff10;margin-bottom:8px}
 .vcav img{width:100%;height:100%;object-fit:cover}
@@ -1763,6 +1776,7 @@ body.has-nav.home-view main>footer.credit,body.adm:not(.adm-in) main>footer.cred
         <div class="hero-top"><div class="hero-clubs" data-clubs="hdr"></div><span class="hdate" id="hDate"></span></div>
         <div class="hero-who" id="heroWho"></div>
         <div class="hx" id="hx"></div>
+        <button class="homecall hide" id="homeCallBtn" type="button" data-homecall aria-label="اتصال بمشرفك مباشرة">📞 <span><b>اتصال بمشرفك</b><small>اضغط ويرنّ عنده على طول</small></span></button>
         <button class="cdt" id="cdBox" type="button" aria-label="موعد السفر والتذكيرات"></button>
       </div>
       <div id="alertBox" class="hide"></div>
@@ -2325,7 +2339,7 @@ function boot_old(){try{applyTheme()}catch(_){}if($('#lostBtn').parentElement!==
 /* ---------------- الرئيسية ---------------- */
 function renderHome(me){const s=supOf(me);
  {const sb=$('#emSup');sb.dataset.call=s.id;sb.innerHTML=`<span class="eart">${ngI('sup')}</span><b>مشرفك</b><small>${esc(String(s.name).replace(/^(أ\.|د\.|م\.|المستشار|الأستاذ)\s*/,'').split(' ')[0])}</small>`}
- $('#lostBtn').onclick=()=>lostCard(me,curCity());$('#repBtn').onclick=()=>reportUI(me);
+ $('#lostBtn').onclick=()=>lostCard(me,curCity());const hc=$('#homeCallBtn');if(hc){hc.classList.remove('hide');hc.onclick=()=>callPilgrimDirect()}$('#repBtn').onclick=()=>reportUI(me);
  $('#emRep').onclick=()=>reportUI(me);$('#emCall').onclick=()=>{if(session&&session.t==='p')callPilgrimDirect();else callDir()};renderMini()}
 document.addEventListener('click',e=>{const c=e.target.closest('[data-call]');if(c)contactModal(STAFF.find(s=>s.id===c.dataset.call))});
 
@@ -2392,6 +2406,7 @@ let roomRTC=null;
 async function liveRoom(){if(roomRTC!==null)return roomRTC;roomRTC=await getRoom();
  if(roomRTC){try{
   roomRTC.on('alert',m=>{if(!m||!m.text)return;const a=ALERTS();const ex=a.find(x=>x.id===m.id);if(ex){if(m.del&&!ex.del){ex.del=1;store.set('cfg_alerts',a)}showAlerts();if(session&&session.t==='a'&&aView==='grp')aGrp();return}a.unshift({id:String(m.id||Date.now()),ts:+m.ts||Date.now(),grp:String(m.grp||'all'),text:String(m.text).slice(0,300),by:String(m.by||'الإدارة').slice(0,60),...(+m.at?{at:+m.at,lead:+m.lead||30}:{}),...(m.del?{del:1}:{})});store.set('cfg_alerts',a.slice(0,60));showAlerts()});
+  roomRTC.on('ringtone',m=>{if(!m)return;try{if(m.reset){store.set('cfg_ringtone',null)}else if(m.data){store.set('cfg_ringtone',{name:String(m.name||'نغمة الرحلة'),data:String(m.data)})}}catch(_){}try{if($('#setIn')&&!$('#setIn').closest('.hide'))renderSet()}catch(_){}});
   roomRTC.on('report',m=>{if(!m||!m.kind)return;const r=REPORTS();if(r.some(x=>x.id===m.id)){if(session&&session.t==='a'){try{renderLive()}catch(_){}if(aView==='rep')aRep()}return}
    r.unshift({id:String(m.id||Date.now()),ts:+m.ts||Date.now(),pid:String(m.pid||''),name:String(m.name||'').slice(0,60),kind:String(m.kind).slice(0,40),note:String(m.note||'').slice(0,200),where:String(m.where||'').slice(0,120),loc:m.loc&&String(m.loc).slice(0,60)||'',done:false});
    store.set('cfg_reports',r.slice(0,200));if(session&&session.t==='a'){try{startRing();setTimeout(stopRing,4000)}catch(_){}if(aView==='rep')aRep();renderStats()}})}
@@ -2468,7 +2483,7 @@ function quickFind(){openM(`<h2 style="font-size:1.2rem">${I('M11 4a7 7 0 1 0 0 
 
 /* ============ النسخة السحابية ============ */
 let dbP=null;const getDB=()=>dbP||(dbP=(async()=>{try{return window.claude&&window.claude.use?await window.claude.use('db'):null}catch(_){return null}})());
-const BK_SNAP=()=>({pilgrims:P,cfg_trip:TRIP,cfg_hotels:HOTELS,cfg_meet:MEET,cfg_staff:STAFF,cfg_events:EVD,cfg_sched:SCHED,cfg_tips:TIPS,cfg_fat:CFAT,cfg_theme:THEME,cfg_accts:ACCTS,cfg_brand:BRAND,cfg_groups:GROUPS,cfg_alerts:ALERTS(),cfg_reports:REPORTS(),myrooms:store.get('myrooms',{})});
+const BK_SNAP=()=>({pilgrims:P,cfg_trip:TRIP,cfg_hotels:HOTELS,cfg_meet:MEET,cfg_staff:STAFF,cfg_events:EVD,cfg_sched:SCHED,cfg_tips:TIPS,cfg_fat:CFAT,cfg_theme:THEME,cfg_accts:ACCTS,cfg_brand:BRAND,cfg_groups:GROUPS,cfg_alerts:ALERTS(),cfg_reports:REPORTS(),cfg_ringtone:store.get('cfg_ringtone',null),myrooms:store.get('myrooms',{})});
 async function cloudSave(withDocs,st){const db=await getDB();if(!db)throw new Error('التخزين السحابي غير متاح في هذا العرض — افتح البرنامج من داخل Claude وأنت مسجّل الدخول');
  const data=BK_SNAP();
  const ts=Date.now();st&&st('جارٍ رفع بيانات المعتمرين والإعدادات…');
@@ -2664,17 +2679,21 @@ const CALLK={tel:['اتصال هاتفي','c-tel',IC.phone,p=>'tel:'+telU(p.phon
  ms:['ماسنجر — صوت وفيديو','c-ms',IC.ms,p=>p.ms?'https://m.me/'+String(p.ms).replace(/^@/,''):'']};
 /* ---------------- نغمة التلبية الموحدة ورنين الاتصال ---------------- */
 const TALBIYA='لَبَّيْكَ اللَّهُمَّ لَبَّيْكَ، لَبَّيْكَ لَا شَرِيكَ لَكَ لَبَّيْكَ';
-let AC=null,ringing=null;
+let AC=null,ringing=null;let ringAudio=null;
+const ringCustom=()=>{try{return store.get('cfg_ringtone',null)}catch(_){return null}};
+function ringCustomPlay(){const c=ringCustom();if(!c||!c.data)return false;try{ringAudio=new Audio(c.data);ringAudio.loop=true;ringAudio.volume=1;ringAudio.play().catch(()=>{});return true}catch(_){return false}}
+async function ringtoneBroadcast(){const c=ringCustom();const rr=await liveRoom();if(rr){try{await rr.emit('ringtone',c?{name:c.name,data:c.data}:{reset:1})}catch(_){}}}
+function ringCustomStop(){try{if(ringAudio){ringAudio.pause();ringAudio.src='';ringAudio=null}}catch(_){}}
 const unlockAudio=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(_){}};
 document.addEventListener('pointerdown',unlockAudio,{once:false});
 /* جرس هادئ بنغمات الطابع الشرقي + ترديد التلبية بصوت الجهاز إن توفّر */
 function chime(t0){if(!AC)return;/* رنة عالية جداً وأطول: 3 رنات ورا بعض، كل نغمة بصوتين مع بعض (أساسي + أوكتاف) وبأعلى شدة ممكنة */
  const notes=[[0,880],[.45,880],[.9,880],[1.35,1174.66],[1.8,1174.66],[2.25,1174.66],[2.7,880],[3.15,880],[3.6,880]];
  notes.forEach(([d,f])=>{const tt=t0+d;[[f,1],[f*2,.55]].forEach(([fq,vol])=>{const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=fq;g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(vol,tt+.03);g.gain.setValueAtTime(vol,tt+.85);g.gain.exponentialRampToValueAtTime(.001,tt+1.1);o.connect(g);g.connect(AC.destination);o.start(tt);o.stop(tt+1.15)})})}
-function startRing(){if(ringing)return;unlockAudio();let n=0;
- const beat=()=>{if(AC)chime(AC.currentTime+.05);n++;try{navigator.vibrate&&navigator.vibrate([1200,300,1200,300,1200,300,1200])}catch(_){}};
- beat();ringing=setInterval(beat,4600)}
-function stopRing(){if(ringing){clearInterval(ringing);ringing=null}}
+function startRing(){if(ringing)return;unlockAudio();
+ if(ringCustomPlay()){const beat=()=>{try{navigator.vibrate&&navigator.vibrate([1200,300,1200,300,1200,300,1200])}catch(_){}};beat();ringing=setInterval(beat,4600);return}
+ let n=0;  const beat=()=>{if(AC)chime(AC.currentTime+.05);n++;try{navigator.vibrate&&navigator.vibrate([1200,300,1200,300,1200,300,1200])}catch(_){}};  beat();ringing=setInterval(beat,4600)}
+function stopRing(){ringCustomStop();if(ringing){clearInterval(ringing);ringing=null}}
 function testRing(){stopRing();unlockAudio();setTimeout(()=>{startRing();setTimeout(stopRing,6000)},120)}
 
 /* قناة البث المباشر (التنبيهات والبلاغات) */
@@ -2699,7 +2718,7 @@ function callDir(q=''){const meId=session&&session.t==='p'?session.id:'';
  openM(`<h2 style="font-size:1.3rem;margin:0 0 2px">دليل الاتصال</h2><p class="muted" style="margin:0 0 6px">${isP?'اضغط اسم المؤسس أو مشرفك ثم «اتصال صوتي مجاني عبر البرنامج» — أو اتصل هاتفياً أو عبر واتساب.':'اضغط اسم أي معتمر ثم «اتصال صوتي مجاني عبر البرنامج» — أو اتصل هاتفياً أو عبر واتساب.'}</p>
   ${inApp?`<p class="vcpr" style="text-align:start;margin:0 0 8px">${RTC.st==='on'?'<span class="dot on"></span>أنت متصل بخدمة المكالمات — يصلك الرنين ما دام البرنامج مفتوحاً على جهازك':'<span class="dot"></span>جارٍ الاتصال بخدمة المكالمات…'}</p>`:''}
   ${miss.length?`<div class="vcmiss"><b>${I(IC.phone)} مكالمات فائتة</b>${miss.map((m,i)=>`<div class="vcml"><span><b style="color:inherit">${esc(m.t.name)}</b> <small class="muted">${esc(new Date(m.ts).toLocaleString('ar-EG',{weekday:'short',hour:'numeric',minute:'2-digit'}))}</small></span><button class="btn p" data-vcb="${i}" style="min-height:34px">${I(IC.phone)} معاودة الاتصال</button></div>`).join('')}</div>`:''}
-  <div class="row" style="margin-bottom:6px"><button class="btn" id="cdTest" style="min-height:34px;font-size:.82rem">${I(IC.bell)} جرّب نغمة التلبية</button></div>
+  <div class="row" style="margin-bottom:6px"><button class="btn" id="cdTest" style="min-height:34px;font-size:.82rem">${I(IC.bell)} جرّب نغمة التلبية</button></div><div class="row" style="margin-bottom:6px"><button class="btn" id="cdRing" style="min-height:34px;font-size:.82rem">🎵 تغيير نغمة الاتصال بملف من عندي</button></div>
   <label class="srch" style="width:100%"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="cdQ" type="search" placeholder="ابحث بالاسم أو الباص أو الغرفة…" value="${esc(q)}"></label>
   <div class="cdl" id="cdL">${isP?staffHTML+(list.length?`<div class="sbh" style="margin-top:10px">المعتمرون</div>`:''):''}${list.length?list.map(p=>`<button class="cdi" data-cdp="${esc(p.id)}"><span class="av" data-cdav="${esc(p.id)}">${esc(initials(p.name))}</span><span class="cdn"><b>${esc(p.name)}</b><small>باص ${esc(p.bus)}${esc(roomLbl(p))}</small></span><span class="cdc${!isP&&inApp?' vc':''}">${I(IC.phone)}</span></button>`).join(''):(isP&&sups.length?'':'<p class="muted">لا يوجد اسم مطابق.</p>')}
   ${isP?'':staffHTML}</div>`);
@@ -2709,7 +2728,7 @@ function callDir(q=''){const meId=session&&session.t==='p'?session.id:'';
   $$('[data-cds]').forEach(b=>b.onclick=()=>{const s=STAFF.find(x=>x.id===b.dataset.cds);if(s)callCard({id:s.id,name:s.name,phone:s.phone,ms:s.fb,pic:s.pic,acct:s.acct,_s:1},s.role||'مشرف')});
   $$('[data-cdav]').forEach(el=>getPhoto(el.dataset.cdav).then(ph=>{if(ph){el.style.padding='0';el.style.overflow='hidden';el.innerHTML=`<img src="${ph}" alt="" style="width:100%;height:100%;object-fit:cover">`}}))};
  wire();
- if($('#cdTest'))$('#cdTest').onclick=()=>testRing();
+ if($('#cdTest'))$('#cdTest').onclick=()=>testRing();if($('#cdRing'))$('#cdRing').onclick=()=>{closeM();const b=document.querySelector('[data-go="settings"]');if(b)b.click();setTimeout(()=>{const r=$('#ringSt');if(r)r.scrollIntoView({behavior:'smooth',block:'center'})},300)};
  const qi=$('#cdQ');if(qi){qi.oninput=()=>{const v=qi.value;callDir(v);setTimeout(()=>{const n=$('#cdQ');if(n){n.focus();n.setSelectionRange(v.length,v.length)}},0)}}}
 function contactModal(s){callCard({id:s.id,name:s.name,phone:s.phone,ms:s.fb,tg:s.tg,pic:s.pic,acct:s.acct,_s:1},s.role||'مشرف')}
 
@@ -2881,7 +2900,7 @@ const VC_WHY={away:['غير متصل بالبرنامج الآن','يرنّ عن
 const vcFmt=s=>`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
 function vcUI(endCur){let el=$('#vcUI');if(!el){document.body.insertAdjacentHTML('beforeend',`<div id="vcUI" class="vcui hide" role="dialog" aria-modal="true" aria-live="polite"><div class="vcbox"><video id="vcVid" autoplay playsinline style="display:none;width:100%;max-height:52vh;object-fit:cover;border-radius:16px;background:#000"></video><video id="vcSelf" autoplay playsinline muted style="display:none;width:110px;height:150px;object-fit:cover;border-radius:12px;position:absolute;top:12px;left:12px;border:2px solid #fff"></video><span class="vcav" id="vcAv"></span><h2 id="vcNm"></h2><p id="vcSb"></p><p id="vcSt"></p><b class="vctm" id="vcTm"></b><div class="vcbtns" id="vcB"></div></div><audio id="vcAud" autoplay playsinline></audio></div>`);el=$('#vcUI');try{new MutationObserver(ovSync).observe(el,{attributes:true,attributeFilter:['class']})}catch(_){}}
  const cur=RTC.cur||endCur;clearInterval(RTC.ti);clearTimeout(RTC.tc);if(!cur){el.classList.add('hide');return}
- const t=cur.t,st=cur.st;el.classList.remove('hide');el.classList.toggle('ring',st==='ring'||st==='dial');
+ const t=cur.t,st=cur.st;el.classList.remove('hide');el.classList.toggle('ring',st==='ring'||st==='dial');el.classList.toggle('full',st==='talk');
  $('#vcNm').textContent=t.name||'';$('#vcSb').textContent=t.sub||'';
  const av=$('#vcAv');av.innerHTML=t.pic?`<img src="${esc(t.pic)}" alt="">`:esc(initials(t.name||'؟'));if(t.ph&&!t.pic)getPhoto(t.ph).then(ph=>{if(ph&&$('#vcAv'))$('#vcAv').innerHTML=`<img src="${ph}" alt="">`});
  const B=(id,cls,ic,txt)=>`<button class="vcb ${cls}" id="${id}" type="button"><i>${I(ic)}</i>${txt}</button>`;
@@ -5333,6 +5352,7 @@ var Cloud=(()=>{
   cfg_theme:{pub:1,t:'ألوان التطبيق',cur:()=>THEME,inn:v=>{THEME={...DEF_THEME,...v}}},
   cfg_trip:{pub:1,t:'إعدادات الرحلة',cur:()=>TRIP,out:v=>{const {pass,...t}=v||{};return t},inn:v=>{const {pass,...t}=v||{};TRIP={...DEF_TRIP,...t,pass:TRIP.pass};tripFix(TRIP)},loc:()=>TRIP},
   cfg_alerts:{pub:1,t:'تنبيهات الباصات',cur:()=>ALERTS(),merge:mergeAlerts},
+  cfg_ringtone:{pub:1,t:'نغمة الاتصال',cur:()=>store.get('cfg_ringtone',null),inn:v=>{store.set('cfg_ringtone',v||null)}},
   cfg_accts:{own:1,t:'حسابات المشرفين',cur:()=>ACCTS,inn:v=>fill(ACCTS,v)},
   owner:{own:1,src:'cfg_trip',t:'كلمة مرور المسؤول الرئيسي',cur:()=>TRIP,out:v=>({pass:String((v||{}).pass||'')}),inn:v=>{if(v&&v.pass)TRIP={...TRIP,pass:String(v.pass)}},loc:()=>TRIP},
   pilgrims:{pl:1,t:'بيانات المعتمرين'}/* لها رفع وجلب خاصان (انظر قسم «المعتمرون» أدناه) */
@@ -5822,10 +5842,9 @@ const SRCH_HTML=()=>`<span class="ib art">${art('search')}</span><b>بحث عن 
 /* =================== مساعدة عاجلة =================== */
 function sosSheet(){const me=session&&session.t==='p'?P.find(p=>p.id===session.id):null;if(!me)return;const s=supOf(me)||{};
  const ph=String(s.phone||'').trim();
- openM(`<div class="sosh"><span class="sosc">${ngI('alert')}</span><div><h2>مساعدة عاجلة</h2><p class="muted" style="margin:0">اختر ما تحتاجه — كل زر يعمل فوراً</p></div></div>
+ openM(`<div class="sosh"><span class="sosc">${ngI('alert')}</span><div><h2>مساعدة عاجلة</h2><p class="muted" style="margin:0">اختر ما تحتاجه — كل زر يعمل فوراً (الاتصال بقى له زرار لوحده في الرئيسية)</p></div></div>
  <div class="sosg">
-  ${ph?`<a class="sosb red" href="tel:${esc(ph)}"><span class="si art">${art('sup')}</span><span><b>اتصل بمشرفك الآن</b><small>${esc(s.name||'')} — <span dir="ltr">${esc(ph)}</span></small></span></a>`:''}
-  <button class="sosb" type="button" data-sx="call" style="--c:#6D3FA0"><span class="si art">${art('call')}</span><span><b>اتصال بالمشرفين</b><small>مكالمة مجانية من داخل البرنامج — كل المشرفين والمستشارين</small></span></button>
+  
   <button class="sosb" type="button" data-sx="rep" style="--c:#B42318"><span class="si art">${art('rep')}</span><span><b>بلاغ للمشرفين</b><small>مفقودات، تعب، تأخير، أو أي مشكلة — يصلهم فوراً</small></span></button>
   <button class="sosb" type="button" data-sx="lost" style="--c:#0E5A4A"><span class="si art">${art('hotels')}</span><span><b>تُهت؟ بطاقة الرجوع للفندق</b><small>اسم الفندق وعنوانه ورقم غرفتك ورقم مشرفك — اعرضها لأي شخص</small></span></button>
   <button class="sosb" type="button" data-sx="loc" style="--c:#1F7A4D"><span class="si art">${art('a_meet')}</span><span><b>أرسل موقعي لمشرفي</b><small>رسالة واتساب فيها مكانك على الخريطة</small></span></button>
@@ -5833,12 +5852,12 @@ function sosSheet(){const me=session&&session.t==='p'?P.find(p=>p.id===session.i
  </div>
  <h3 class="h3" style="margin-top:16px">أرقام الطوارئ في السعودية</h3>
  <div class="sosn"><a href="tel:911"><b>911</b><span>الطوارئ الموحد</span></a><a href="tel:997"><b>997</b><span>الإسعاف</span></a><a href="tel:999"><b>999</b><span>الشرطة</span></a><a href="tel:937"><b>937</b><span>وزارة الصحة</span></a></div>`)}
-document.addEventListener('click',e=>{if(e.target.closest('[data-sos]')){document.body.classList.remove('nav-open');sosSheet();return}
+document.addEventListener('click',e=>{if(e.target.closest('[data-homecall]')){callPilgrimDirect();return}if(e.target.closest('[data-sos]')){document.body.classList.remove('nav-open');sosSheet();return}
  const b=e.target.closest('[data-sx]');if(!b)return;const me=session&&session.t==='p'?P.find(p=>p.id===session.id):null;if(!me)return;const k=b.dataset.sx;
  if(k==='lost'){const lb=$('#lostBtn');if(lb)lb.click()}
  else if(k==='rep')reportUI(me);
  else if(k==='meet')showMeet();
- else if(k==='call')callDir();
+ 
  else if(k==='loc')shareLoc(me,b)});
 function shareLoc(me,b){const s=supOf(me)||{},num=String(s.phone||'').replace(/\D/g,'');
  const go=txt=>{const u=(num?`https://wa.me/${num}`:'https://wa.me/')+'?text='+encodeURIComponent(txt);openExt(u)};
@@ -6040,6 +6059,7 @@ function renderSet(){const el=$('#setIn');if(!el)return;const tm=store.get('ui_t
  <div class="setc"><h3>${ngI('sun')} المظهر</h3>${skinOf()==='b'?'<p class="muted" style="margin:0 0 8px">تصميم «ليل الحرم» داكن دائماً — اختر تصميماً آخر لتفعيل الوضع الفاتح.</p>':''}<div class="seg" role="group"${skinOf()==='b'?' hidden':''}>${[['auto','تلقائي'],['light','فاتح'],['dark','ليلي']].map(([v,l])=>`<button type="button" data-tm="${v}" aria-pressed="${tm===v}">${l}</button>`).join('')}</div>
   <label class="sw" style="margin-top:12px"><input type="checkbox" id="setHc" ${hc?'checked':''}> تباين عالٍ (ألوان أوضح لضعف النظر)</label></div>
  <div class="setc"><h3>${ngI('bell')} التنبيهات والأذان</h3><p class="muted" id="setNs"></p><div class="row"><button class="btn p" type="button" id="setNotif">تفعيل الإشعارات</button><button class="btn" type="button" data-go="prayer">إعدادات الأذان</button></div></div>
+ <div class="setc"><h3>🔔 نغمة الاتصال</h3><p class="muted" id="ringSt">النغمة الحالية: <b>${esc((ringCustom()&&ringCustom().name)||'النغمة الأصلية (التلبية)')}</b></p><div class="row"><label class="btn p" style="cursor:pointer">🎵 اختر نغمة من جهازك<input type="file" id="ringFile" accept="audio/*" hidden></label><button class="btn" type="button" id="ringTest">جرّب النغمة</button><button class="btn" type="button" id="ringReset">رجوع للنغمة الأصلية</button></div><p class="muted">نغمة واحدة لكل الرحلة: اللي تختاره هنا من أي حساب مشرف بيتعمم على كل المعتمرين والمشرفين — الأجهزة المفتوحة بتتحدّث فوراً، والباقي أول ما يفتح البرنامج أو يوصله التحديث السحابي. اختر ملف صوت (MP3 أو غيره) أقل من 600 كيلو.</p></div>
  <div class="setc"><h3>${ngI('download')} تثبيت البرنامج على جهازك</h3><p class="muted">${isStandalone()?'البرنامج مثبّت ويعمل كتطبيق ✓':'ثبّته ليفتح بلمسة من الشاشة الرئيسية أو سطح المكتب، ويعمل بدون إنترنت.'}</p>${isStandalone()?'':`<button class="btn p" type="button" id="setInst" style="width:100%">${ngI('download')} تثبيت الآن</button>`}</div>
  <div class="setc"><h3>${ngI('share')} شارك البرنامج مع رفقاء الرحلة</h3><div id="setQr"></div><div class="row"><button class="btn" type="button" id="setShare">${ngI('wa')} إرسال الرابط</button><button class="btn" type="button" id="setCopy">${ngI('copy')} نسخ الرابط</button></div></div>
  <div class="setc"><h3>${ngI('info')} عن البرنامج</h3><p class="muted" style="margin:0">«${esc(BRAND.app||'رفيق عمرة المستشارين')}» — دليل المعتمر في رحلته: المواعيد والصلاة والمناسك والفتاوى والمستندات، ويعمل بدون إنترنت بعد أول فتح.</p><p class="muted appver" style="margin:8px 0 0">رقم الإصدار: <b dir="ltr">${APP_BUILD}</b></p><p class="credit" style="margin-top:10px" data-credit>${(()=>{const L=BRAND.credit||DEF_BRAND.credit;return `<span>${esc(L[0]||'')}</span><b><i>${esc(L[1]||'')}</i></b><span>${esc(L[2]||'')}</span>`})()}</p></div>
@@ -6053,13 +6073,16 @@ async function setQr(){const box=$('#setQr');if(!box)return;const u=appLink();
 document.addEventListener('click',async e=>{
  const f=e.target.closest('[data-fs]');if(f){fs=+f.dataset.fs;applyFs();store.set('fs',fs);renderSet();return}
  const t=e.target.closest('[data-tm]');if(t){store.set('ui_theme',t.dataset.tm);themeMode(t.dataset.tm);setSkin(skinOf(),false);renderSet();return}
- if(e.target.closest('#setNotif')){const b=$('#notifOn');if(b)b.click();setTimeout(setNs,700);return}
+ if(e.target.closest('#ringTest')){testRing();return}
+  if(e.target.closest('#ringReset')){store.set('cfg_ringtone',null);ringCustomStop();ringtoneBroadcast();renderSet();toast('تم','رجعنا للنغمة الأصلية عند الكل');return}
+  if(e.target.closest('#setNotif')){const b=$('#notifOn');if(b)b.click();setTimeout(setNs,700);return}
  if(e.target.closest('#setInst,#lgInstall,#instGo')){doInstall();return}
  if(e.target.closest('#instX')){store.set('inst_snooze',Date.now()+3*864e5);instUI();return}
  if(e.target.closest('#setOut')){$('#logout').click();return}
  if(e.target.closest('#setCopy')){try{await navigator.clipboard.writeText(appLink());toast('تم النسخ','الرابط جاهز للصقه في أي رسالة')}catch(_){toast('تعذّر النسخ',appLink())}return}
  if(e.target.closest('#setShare')){const u=appLink(),txt=`برنامج «${BRAND.app||'رفيق عمرة المستشارين'}» لرحلة العمرة — افتحه وثبّته على هاتفك: ${u}`;
   if(navigator.share){try{await navigator.share({title:BRAND.app||'رفيق عمرة المستشارين',text:txt,url:u});return}catch(_){return}}openExt('https://wa.me/?text='+encodeURIComponent(txt))}});
+document.addEventListener('change',e=>{if(e.target.id==='ringFile'){const f=e.target.files&&e.target.files[0];if(!f)return;if(f.size>600*1024){toast('الملف كبير','اختر ملف صوت أقل من 600 كيلو — السحابة مش بتقبل أكبر من كده');e.target.value='';return}const rd=new FileReader();rd.onload=()=>{store.set('cfg_ringtone',{name:f.name,data:String(rd.result)});renderSet();toast('تم حفظ النغمة','نغمة واحدة لكل الرحلة — هتوصل لكل المعتمرين والمشرفين');ringtoneBroadcast();};rd.onerror=()=>toast('تعذّرت قراءة الملف','جرّب ملف صوت تاني');rd.readAsDataURL(f);return}});
 document.addEventListener('change',e=>{if(e.target.id==='setHc'){store.set('ui_hc',e.target.checked);document.documentElement.classList.toggle('hc',e.target.checked)}});
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>themeMode(store.get('ui_theme','auto')))}catch(_){}
 
