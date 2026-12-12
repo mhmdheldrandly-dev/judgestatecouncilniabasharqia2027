@@ -1999,7 +1999,7 @@ const CLOUD_CFG={
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const store={get(k,d){try{const v=localStorage.getItem('umrah_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('umrah_'+k,JSON.stringify(v))}catch(e){}}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const I=p=>`<svg class="ic" viewBox="0 0 24 24">${p.split('|').map(d=>`<path d="${d}"/>`).join('')}</svg>`;
+const I=p=>`<svg class="ic" viewBox="0 0 24 24">${String(p||'').split('|').map(d=>`<path d="${d}"/>`).join('')}</svg>`;
 const IC={
  pin:'M12 22s7-6.3 7-12a7 7 0 1 0-14 0c0 5.7 7 12 7 12z|M12 7.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5',
  hotel:'M4 21V6l8-3 8 3v15|M9 21v-5h6v5|M8 8h2|M14 8h2|M8 12h2|M14 12h2|M2 21h20',
@@ -2012,6 +2012,7 @@ const IC={
  dome:'M5 21v-6a7 7 0 0 1 14 0v6z|M12 8V4|M11 4h2|M3 21h18|M20 21V9|M20 9l-1-2h2z',
  bulb:'M9 18h6|M10 21h4|M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3',
  phone:'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2',
+ speaker:'M18 8a3 3 0 0 1 0 6|M10 8v11a1 1 0 0 1 -1 1h-1a1 1 0 0 1 -1 -1v-5|M12 8h0l4.524 -3.77a.9 .9 0 0 1 1.476 .692v12.156a.9 .9 0 0 1 -1.476 .692l-4.524 -3.77h-8a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h8',
  wa:'M4 20l1.4-4.2A8 8 0 1 1 8.3 19z|M9 9c0 3 3 6 6 6l1-1.5-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2z',
  ms:'M12 3C7 3 3 6.7 3 11.3c0 2.5 1.2 4.7 3 6.2V21l3.2-1.8c.9.3 1.8.4 2.8.4 5 0 9-3.7 9-8.3S17 3 12 3z|M7 13l3.5-3.5 2.5 2.5L17 9',
  sms:'M4 5h16v11H8l-4 4z|M8 10h8|M8 13h5',
@@ -2719,7 +2720,8 @@ function contactModal(s){callCard({id:s.id,name:s.name,phone:s.phone,ms:s.fb,tg:
    وإلا تظهر أزرار الهاتف وواتساب. لا يمر الصوت بأي خادم إلا مشفّراً (عبر خادم الترحيل المجاني عند الحاجة في شبكات الجوال). */
 const PEERJS='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const VC_ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},
- {urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478','turn:eu-0.turn.peerjs.com:3478?transport=tcp','turn:us-0.turn.peerjs.com:3478?transport=tcp'],username:'peerjs',credential:'peerjsp'}];
+ {urls:['turn:eu-0.turn.peerjs.com:3478?transport=tcp','turn:us-0.turn.peerjs.com:3478?transport=tcp','turn:openrelay.metered.ca:80?transport=tcp','turn:openrelay.metered.ca:443?transport=tcp'],username:'peerjs',credential:'peerjsp'},
+ {urls:['turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:80'],username:'openrelayproject',credential:'openrelayproject'}];
 const VC_AUD={audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false}; const VC_VID={audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:{width:{ideal:1280},height:{ideal:720},facingMode:'user'}};
 const VCI={mic:'M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z|M5 11a7 7 0 0 0 14 0|M12 18v3',micx:'M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z|M5 11a7 7 0 0 0 14 0|M12 18v3|M3 3l18 18',bell:'M6 16V11a6 6 0 0 1 12 0v5l2 2H4z|M10 21h4',bellx:'M6 16V11a6 6 0 0 1 12 0v5l2 2H4z|M10 21h4|M3 3l18 18'};
 const RTC={peer:null,base:'',id:'',st:'off',cur:null,pend:new Map(),last:null,gone:new Map(),spk:true};
@@ -2791,7 +2793,53 @@ async function vcProbe(pid){if(!(await vcWaitOn(7000)))return {unk:1};
  return {on:0}}
 
 /* ---- بدء مكالمة ---- */
-async function vcCall(t,isVideo){if(!t||RTC.cur||!vcAllowed(t))return;unlockAudio();
+/* ===== محرك المكالمات الجديد V7 — عبر سيرفر وسيط (Jitsi) بدل الاتصال المباشر =====
+   ليه؟ الاتصال المباشر P2P كان بيعلق على «جارٍ التوصيل» وبيفصل الواي فاي
+   من الجهاز الضعيف. هنا الصوت والفيديو بيمروا على سيرفر وسيط قوي،
+   فالاتصال بيوصل على طول ومش بيضغط على الراوتر. الدعوة نفسها بتوصل
+   عبر قناة البيانات الخفيفة اللي كانت موجودة، والوسائط كلها على Jitsi. */
+let JIT={room:'',conn:null,tm:null};
+function jitClose(){try{JIT.conn&&JIT.conn.close()}catch(_){}clearTimeout(JIT.tm);JIT.conn=null;const o=$('#jitOv');if(o)o.remove();const s=$('#jitCss');if(s)s.remove()}
+function jitOpen(room,name,isVideo){jitClose();JIT.room=room;
+ const css=document.createElement('style');css.id='jitCss';css.textContent="#jitOv{position:fixed;inset:0;z-index:9999;background:#000;display:flex;flex-direction:column}#jitOv iframe{flex:1;border:0;width:100%}#jitBar{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;background:#0E5A4A;color:#fff;font:700 15px system-ui}#jitHang{background:#d32f2f;color:#fff;border:0;border-radius:999px;padding:10px 22px;font:700 15px system-ui;cursor:pointer}";
+ document.head.appendChild(css);
+ const d=document.createElement('div');d.id='jitOv';
+ const me=vcMe();let disp='';try{disp=encodeURIComponent(name||(me&&me.kind==='a'?(acctOf(me.x)||{}).name||'مشرف'):'معتمر')}catch(_){disp=''}
+ const cfg='config.startWithAudioMuted=false&config.startWithVideoMuted='+(!isVideo)+'&config.prejoinConfig.enabled=false&config.disableDeepLinking=true&interfaceConfig.SHOW_JITSI_WATERMARK=false&interfaceConfig.SHOW_WATERMARK_FOR_GUESTS=false';
+ d.innerHTML='<div id="jitBar"><span>📞 '+(name||'مكالمة')+'</span><button id="jitHang" type="button">إنهاء ⏹</button></div><iframe id="jitFr" allow="camera;microphone;fullscreen;display-capture;autoplay" src="https://meet.jit.si/'+encodeURIComponent(room)+'#'+cfg+'&userInfo.displayName='+disp+'"></iframe>';
+ document.body.appendChild(d);document.getElementById('jitHang').onclick=()=>{jitClose();try{vcRingStop()}catch(_){}};
+}
+function jitIncoming(c,room,isVideo,fromName){ // مكالمة واردة من السيرفر الجديد
+ if(document.getElementById('jitOv')){try{c.send({t:'jitsi-busy'})}catch(_){}return}
+ vcRingStart();
+ openM('<div style="text-align:center"><h2 style="font-size:1.35rem">📞 مكالمة واردة</h2><p style="font-size:1.1rem">'+esc(fromName||'أحد مشرفي الرحلة')+'</p><p class="muted">'+(isVideo?'مكالمة فيديو مجانية':'مكالمة صوتية مجانية')+' — عبر البرنامج</p><div class="row" style="justify-content:center"><button class="btn p" id="jitAcc" style="min-height:52px;padding:0 28px">✅ ردّ</button><button class="btn" id="jitRej" style="min-height:52px;padding:0 28px">❌ رفض</button></div></div>');
+ const acc=$('#jitAcc'),rej=$('#jitRej');
+ if(acc)acc.onclick=()=>{vcRingStop();closeM();try{c.send({t:'jitsi-accept'})}catch(_){}jitOpen(room,fromName,isVideo)};
+ if(rej)rej.onclick=()=>{vcRingStop();closeM();try{c.send({t:'jitsi-reject'})}catch(_){}try{c.close()}catch(_){}};
+ setTimeout(()=>{if(!document.getElementById('jitOv')){try{closeM()}catch(_){}vcRingStop()}},45000);
+}
+async function vcCall(t,isVideo){ // ← دي اللي كل الأزرار بتناديها دلوقتي
+ if(!t||document.getElementById('jitOv'))return;unlockAudio();
+ const me=vcMe();if(!me||!vcAllowed(t)){return}
+ const probe=await vcProbe(t.pid).catch(()=>({on:false}));
+ if(!probe.on){openM('<div style="text-align:center"><h2>غير متصل بالبرنامج الآن</h2><p class="muted">يرنّ عنده فقط والبرنامج مفتوح على جهازه</p><button class="btn p" onclick="closeM()" style="min-height:48px;width:100%">إغلاق</button></div>');return}
+ const room='umr-'+Math.random().toString(36).slice(2,10)+'-'+Date.now().toString(36);
+ const r=await vcConnect(t.pid,{t:'jitsi',room:room,video:!!isVideo,n:(me.kind==='a'?(acctOf(me.x)||{}).name||'مشرف'):''},9000).catch(()=>({err:'net'}));
+ if(!r||!r.c){openM('<div style="text-align:center"><h2>تعذّر الاتصال</h2><p class="muted">حاول تاني، أو اتصل بيه هاتفياً / واتساب</p><button class="btn p" onclick="closeM()" style="min-height:48px;width:100%">إغلاق</button></div>');return}
+ const conn=r.c;JIT.conn=conn;
+ openM('<div style="text-align:center"><h2>📞 يرنّ الآن عنده…</h2><p class="muted">'+(isVideo?'مكالمة فيديو':'مكالمة صوتية')+' مجانية عبر البرنامج</p><button class="btn" id="jitCancel" style="min-height:48px;width:100%">إلغاء</button></div>');
+ const cl=$('#jitCancel');if(cl)cl.onclick=()=>{try{conn.send({t:'jitsi-cancel'})}catch(_){}jitClose();closeM()};
+ conn.on('data',d=>{if(!d)return;
+  if(d.t==='jitsi-accept'){closeM();jitOpen(room,t.name,isVideo)}
+  else if(d.t==='jitsi-reject'){closeM();jitClose();openM('<div style="text-align:center"><h2>رفض المكالمة</h2><button class="btn p" onclick="closeM()" style="min-height:48px;width:100%">إغلاق</button></div>')}
+  else if(d.t==='jitsi-busy'){closeM();jitClose();openM('<div style="text-align:center"><h2>مشغول في مكالمة أخرى</h2><button class="btn p" onclick="closeM()" style="min-height:48px;width:100%">إغلاق</button></div>')}
+  else if(d.t==='jitsi-cancel'){jitClose();try{closeM()}catch(_){}}
+ });
+ conn.on('close',()=>{jitClose()});
+ JIT.tm=setTimeout(()=>{if(!document.getElementById('jitOv')){try{closeM()}catch(_){}jitClose();openM('<div style="text-align:center"><h2>لم يرد</h2><button class="btn p" onclick="closeM()" style="min-height:48px;width:100%">إغلاق</button></div>')}},45000);
+}
+
+async function vcCallLegacy(t,isVideo){if(!t||RTC.cur||!vcAllowed(t))return;unlockAudio();
  const cur=RTC.cur={dir:'out',t,st:'dial',cid:Math.random().toString(36).slice(2,10),video:!!isVideo};vcUI();
  if(!(await vcWaitOn(9000))){if(RTC.cur===cur)vcEnd('off');return}
  try{cur.local=await navigator.mediaDevices.getUserMedia(cur.video?VC_VID:VC_AUD)}catch(e){if(RTC.cur===cur)vcEnd('mic');return}
@@ -2809,7 +2857,7 @@ function vcData(cur,d){if(!d||RTC.cur!==cur)return;
  else if(d.t==='reject')vcEnd('rejected');else if(d.t==='busy')vcEnd('busy');
  else if(d.t==='cancel')vcEnd(cur.dir==='in'&&cur.st!=='talk'?'missed':'ended');else if(d.t==='end')vcEnd('ended')}
 function vcMedia(cur,mc){cur.mc=mc;
- mc.on('stream',s=>{if(RTC.cur!==cur)return;const a=$('#vcAud');if(a){a.srcObject=s;a.play().catch(()=>{})}const v=$('#vcVid');if(v&&cur.video){v.srcObject=s;v.play().catch(()=>{})}const sl=$('#vcSelf');if(sl&&cur.local){sl.srcObject=cur.local;sl.play().catch(()=>{})}if(cur.st!=='talk'){cur.st='talk';cur.t0=Date.now();vcBackStop();vcUI()}});
+ mc.on('stream',s=>{try{const pc=mc.peerConnection;pc&&pc.getSenders().forEach(snd=>{if(snd.track&&snd.track.kind==='audio'&&snd.setParameters)snd.setParameters({encodings:[{maxBitrate:32000}]})})}catch(_){}mc.on('stream',s=>{if(RTC.cur!==cur)return;const a=$('#vcAud');if(a){a.srcObject=s;a.play().catch(()=>{})}const v=$('#vcVid');if(v&&cur.video){v.srcObject=s;v.play().catch(()=>{})}const sl=$('#vcSelf');if(sl&&cur.local){sl.srcObject=cur.local;sl.play().catch(()=>{})}if(cur.st!=='talk'){cur.st='talk';cur.t0=Date.now();vcBackStop();vcUI()}});
  mc.on('close',()=>{if(RTC.cur===cur)vcEnd('ended')});mc.on('error',()=>{if(RTC.cur===cur)vcEnd('neterr')});
  setTimeout(()=>{const pc=mc.peerConnection;if(!pc)return;let lost=null;
   pc.addEventListener('connectionstatechange',()=>{if(RTC.cur!==cur)return;const s=pc.connectionState;
@@ -2819,7 +2867,7 @@ function vcMedia(cur,mc){cur.mc=mc;
  setTimeout(()=>{if(RTC.cur===cur&&cur.st==='conn')vcEnd('neterr')},20000)}
 
 /* ---- مكالمة واردة ---- */
-function vcOnConn(c){const m=c.metadata||{};
+function vcOnConn(c){const m=c.metadata||{};  if(m.t==='jitsi'){c.on('open',()=>{const from=vcWho(c.peer,m);jitIncoming(c,m.room,!!m.video,(from&&from.name)||m.n||'أحد مشرفي الرحلة');c.on('data',d=>{if(d&&d.t==='jitsi-cancel'){jitClose();try{closeM()}catch(_){}}});c.on('close',()=>{jitClose()})});return;}
  if(m.t==='probe'){c.on('open',()=>{try{c.send({t:'here',busy:!!RTC.cur})}catch(_){}setTimeout(()=>{try{c.close()}catch(_){}},1500)});return}
  if(m.t!=='call'){try{c.close()}catch(_){}return}
  const from=vcWho(c.peer,m);
