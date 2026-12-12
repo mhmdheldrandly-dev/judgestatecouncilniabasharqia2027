@@ -2804,7 +2804,7 @@ function jitOpen(room,name,isVideo){jitClose();JIT.room=room;
  const css=document.createElement('style');css.id='jitCss';css.textContent="#jitOv{position:fixed;inset:0;z-index:9999;background:#000;display:flex;flex-direction:column}#jitOv iframe{flex:1;border:0;width:100%}#jitBar{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;background:#0E5A4A;color:#fff;font:700 15px system-ui}#jitHang{background:#d32f2f;color:#fff;border:0;border-radius:999px;padding:10px 22px;font:700 15px system-ui;cursor:pointer}";
  document.head.appendChild(css);
  const d=document.createElement('div');d.id='jitOv';
- const me=vcMe();let disp='';try{disp=encodeURIComponent(name||(me&&me.kind==='a'?(acctOf(me.x)||{}).name||'مشرف'):'معتمر')}catch(_){disp=''}
+ const me=vcMe();let disp='';try{let nm=name||'';if(!nm&&me&&me.kind==='a'){try{nm=(acctOf(me.x)||{}).name||'مشرف'}catch(_){nm='مشرف'}}disp=encodeURIComponent(nm||'معتمر')}catch(_){disp=''}
  const cfg='config.startWithAudioMuted=false&config.startWithVideoMuted='+(!isVideo)+'&config.prejoinConfig.enabled=false&config.disableDeepLinking=true&interfaceConfig.SHOW_JITSI_WATERMARK=false&interfaceConfig.SHOW_WATERMARK_FOR_GUESTS=false';
  d.innerHTML='<div id="jitBar"><span>📞 '+(name||'مكالمة')+'</span><button id="jitHang" type="button">إنهاء ⏹</button></div><iframe id="jitFr" allow="camera;microphone;fullscreen;display-capture;autoplay" src="https://meet.jit.si/'+encodeURIComponent(room)+'#'+cfg+'&userInfo.displayName='+disp+'"></iframe>';
  document.body.appendChild(d);document.getElementById('jitHang').onclick=()=>{jitClose();try{vcRingStop()}catch(_){}};
@@ -2824,7 +2824,7 @@ async function vcCall(t,isVideo){ // ← دي اللي كل الأزرار بت�
  const probe=await vcProbe(t.pid).catch(()=>({on:false}));
  if(!probe.on){openM('<div style="text-align:center"><h2>غير متصل بالبرنامج الآن</h2><p class="muted">يرنّ عنده فقط والبرنامج مفتوح على جهازه</p><button class="btn p" onclick="closeM()" style="min-height:48px;width:100%">إغلاق</button></div>');return}
  const room='umr-'+Math.random().toString(36).slice(2,10)+'-'+Date.now().toString(36);
- const r=await vcConnect(t.pid,{t:'jitsi',room:room,video:!!isVideo,n:(me.kind==='a'?(acctOf(me.x)||{}).name||'مشرف'):''},9000).catch(()=>({err:'net'}));
+ const r=await vcConnect(t.pid,{t:'jitsi',room:room,video:!!isVideo,n:(me.kind==='a'?((acctOf(me.x)||{}).name||'مشرف'):'')},9000).catch(()=>({err:'net'}));
  if(!r||!r.c){openM('<div style="text-align:center"><h2>تعذّر الاتصال</h2><p class="muted">حاول تاني، أو اتصل بيه هاتفياً / واتساب</p><button class="btn p" onclick="closeM()" style="min-height:48px;width:100%">إغلاق</button></div>');return}
  const conn=r.c;JIT.conn=conn;
  openM('<div style="text-align:center"><h2>📞 يرنّ الآن عنده…</h2><p class="muted">'+(isVideo?'مكالمة فيديو':'مكالمة صوتية')+' مجانية عبر البرنامج</p><button class="btn" id="jitCancel" style="min-height:48px;width:100%">إلغاء</button></div>');
@@ -2864,7 +2864,7 @@ function vcMedia(cur,mc){cur.mc=mc;
    if(s==='failed')vcEnd('neterr');else if(s==='disconnected'){$('#vcSt')&&($('#vcSt').textContent='ضعف في الشبكة — جارٍ إعادة الاتصال…');clearTimeout(lost);lost=setTimeout(()=>{if(RTC.cur===cur&&pc.connectionState!=='connected')vcEnd('neterr')},12000)}
    else if(s==='connected'){clearTimeout(lost);if(cur.st==='talk')vcUI()}})},0);
  /* لا صوت خلال 20 ثانية من الرد ← تعذّر الوصل */
- setTimeout(()=>{if(RTC.cur===cur&&cur.st==='conn')vcEnd('neterr')},20000)}
+ setTimeout(()=>{if(RTC.cur===cur&&cur.st==='conn')vcEnd('neterr')},20000)});}
 
 /* ---- مكالمة واردة ---- */
 function vcOnConn(c){const m=c.metadata||{};  if(m.t==='jitsi'){c.on('open',()=>{const from=vcWho(c.peer,m);jitIncoming(c,m.room,!!m.video,(from&&from.name)||m.n||'أحد مشرفي الرحلة');c.on('data',d=>{if(d&&d.t==='jitsi-cancel'){jitClose();try{closeM()}catch(_){}}});c.on('close',()=>{jitClose()})});return;}
