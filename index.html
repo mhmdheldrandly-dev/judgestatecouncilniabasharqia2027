@@ -467,7 +467,7 @@ nav.strip .wrap>button[aria-current=true]{background:var(--g2);color:var(--g)}
 .sbf button[data-px=logout]{color:var(--red)}
 
 /* ================= الشريط السفلي ================= */
-.tabbar{position:fixed;bottom:0;inset-inline:0;z-index:35;display:grid;grid-template-columns:repeat(5,1fr);align-items:end;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px -16px #0004}
+.tabbar{position:fixed;bottom:0;inset-inline:0;z-index:35;display:grid;grid-template-columns:repeat(6,1fr);align-items:end;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px -16px #0004}
 .tab{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;min-height:62px;border:0;background:none;color:var(--mute);font-weight:600;font-size:.84rem;border-radius:14px;padding:4px 2px}
 .tab .ic{width:28px;height:28px}
 .tab[aria-current=true]{color:var(--g)}
@@ -1776,7 +1776,6 @@ body.has-nav.home-view main>footer.credit,body.adm:not(.adm-in) main>footer.cred
         <div class="hero-top"><div class="hero-clubs" data-clubs="hdr"></div><span class="hdate" id="hDate"></span></div>
         <div class="hero-who" id="heroWho"></div>
         <div class="hx" id="hx"></div>
-        <button class="homecall hide" id="homeCallBtn" type="button" data-homecall aria-label="اتصال بمشرفك مباشرة">📞 <span><b>اتصال بمشرفك</b><small>اضغط ويرنّ عنده على طول</small></span></button>
         <button class="cdt" id="cdBox" type="button" aria-label="موعد السفر والتذكيرات"></button>
       </div>
       <div id="alertBox" class="hide"></div>
@@ -1979,6 +1978,7 @@ body.has-nav.home-view main>footer.credit,body.adm:not(.adm-in) main>footer.cred
 <nav class="tabbar hide" id="tabbar" aria-label="التنقل السريع">
   <button class="tab" data-go="home" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12H3l9-9 9 9h-2"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/><path d="M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6"/></svg><span>الرئيسية</span></button>
   <button class="tab" data-go="prayer" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0"/><path d="M12 7v5l3 3"/></svg><span>الصلاة</span></button>
+  <button class="tab" type="button" data-calltab aria-label="اتصال"><svg class="ic" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg><span>اتصال</span></button>
   <button class="tab sos" type="button" data-sos><span class="sosc"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z"/><path d="M12 8v5"/><path d="M12 16.5v.01"/></svg></span><span>مساعدة</span></button>
   <button class="tab" data-go="steps" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3.5l8 3.5v10l-8 3.5l-8-3.5v-10z"/><path d="M4 7l8 3.5l8-3.5"/><path d="M12 10.5v10"/><path d="M4 10.5l8 3.5l8-3.5"/></svg><span>المناسك</span></button>
   <button class="tab" id="moreBtn" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M4 4h6v6H4z"/><path d="M14 4h6v6h-6z"/><path d="M4 14h6v6H4z"/><path d="M14 14h6v6h-6z"/></svg><span>الأقسام</span></button>
@@ -2339,8 +2339,8 @@ function boot_old(){try{applyTheme()}catch(_){}if($('#lostBtn').parentElement!==
 /* ---------------- الرئيسية ---------------- */
 function renderHome(me){const s=supOf(me);
  {const sb=$('#emSup');sb.dataset.call=s.id;sb.innerHTML=`<span class="eart">${ngI('sup')}</span><b>مشرفك</b><small>${esc(String(s.name).replace(/^(أ\.|د\.|م\.|المستشار|الأستاذ)\s*/,'').split(' ')[0])}</small>`}
- $('#lostBtn').onclick=()=>lostCard(me,curCity());const hc=$('#homeCallBtn');if(hc){hc.classList.remove('hide');hc.onclick=()=>callPilgrimDirect()}$('#repBtn').onclick=()=>reportUI(me);
- $('#emRep').onclick=()=>reportUI(me);$('#emCall').onclick=()=>{if(session&&session.t==='p')callPilgrimDirect();else callDir()};renderMini()}
+ $('#lostBtn').onclick=()=>lostCard(me,curCity());$('#repBtn').onclick=()=>reportUI(me);
+ $('#emRep').onclick=()=>reportUI(me);$('#emCall').onclick=()=>callChoices();renderMini()}
 document.addEventListener('click',e=>{const c=e.target.closest('[data-call]');if(c)contactModal(STAFF.find(s=>s.id===c.dataset.call))});
 
 /* ---------------- بطاقة لو تهت ---------------- */
@@ -2730,6 +2730,35 @@ function callDir(q=''){const meId=session&&session.t==='p'?session.id:'';
  wire();
  if($('#cdTest'))$('#cdTest').onclick=()=>testRing();if($('#cdRing'))$('#cdRing').onclick=()=>{closeM();const b=document.querySelector('[data-go="settings"]');if(b)b.click();setTimeout(()=>{const r=$('#ringSt');if(r)r.scrollIntoView({behavior:'smooth',block:'center'})},300)};
  const qi=$('#cdQ');if(qi){qi.oninput=()=>{const v=qi.value;callDir(v);setTimeout(()=>{const n=$('#cdQ');if(n){n.focus();n.setSelectionRange(v.length,v.length)}},0)}}}
+let VC_CHOICES=[],VC_CHOICE_VER=0;
+function callChoices(q=''){
+ const isP=!!(session&&session.t==='p');
+ const me=session&&session.t==='p'?P.find(x=>x.id===session.id):null;
+ const items=[];const seen=new Set();
+ const addStaff=(s,first)=>{if(!s||seen.has('s'+s.id))return;seen.add('s'+s.id);items.push({grp:first?'مشرفك':(s.k==='adv'?'المستشارون':'المشرفون'),name:s.name,sub:s.role||'مشرف',phone:s.phone||'',t:vcOfS(s),staff:s})};
+ const addPil=p=>{if(!p||p.id===(me&&me.id)||seen.has('p'+p.id))return;seen.add('p'+p.id);items.push({grp:'المعتمرون',name:p.name,sub:'معتمر — باص '+(p.bus||'—')+roomLbl(p),phone:p.phone||'',t:vcOfP(p),pil:p})};
+ if(isP){const s=supOf(me)||{};if(s&&s.id)addStaff(s,true)}
+ STAFF.forEach(s=>addStaff(s,false));
+ P.forEach(p=>addPil(p));
+ const qn=String(q||'').trim().toUpperCase();
+ const list=items.filter(it=>!qn||[it.name,it.sub,it.phone].some(v=>String(v||'').toUpperCase().includes(qn)));
+ VC_CHOICES=list;const ver=++VC_CHOICE_VER;
+ let lastGrp='';
+ const rows=list.map((it,i)=>{const g=it.grp!==lastGrp?(lastGrp=it.grp,`<div class="sbh" style="margin-top:10px">${esc(it.grp)}</div>`):'';
+  const can=!!(it.t&&vcAllowed(it.t));
+  const btn=can?`<button class="btn p" data-vcchoice="${i}" style="min-height:38px;white-space:nowrap">📞 اتصال</button>`
+   :it.phone?`<a class="btn" href="tel:${esc(it.phone)}" style="min-height:38px;white-space:nowrap">📞 هاتفي</a>`:`<span class="muted" style="font-size:.8rem">لا يوجد رقم</span>`;
+  const note=can?`<small class="muted" data-vcprobe="${i}">جارٍ التحقق هل هو متصل…</small>`
+   :it.staff?`<small class="err">مش مربوط بحساب دخول — مش هيستقبل من البرنامج، اتصل هاتفياً</small>`
+   :`<small class="muted">اتصال هاتفي مباشر</small>`;
+  return g+`<div class="cdi" style="cursor:default"><span class="av">${esc(initials(it.name))}</span><span class="cdn" style="min-width:0"><b>${esc(it.name)}</b><small>${esc(it.sub)}</small>${note}</span>${btn}</div>`}).join('');
+ openM(`<h2 style="font-size:1.3rem;margin:0 0 4px">📞 اتصال</h2><p class="muted" style="margin:0 0 8px">اختار مين تتصل بيه — لازم الطرف التاني يكون <b>فاتح البرنامج</b> على جهازه عشان يرنّ عنده. مشرفك أول واحد في القايمة.</p>
+ <label class="srch" style="width:100%;margin-bottom:8px"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="ccQ" type="search" placeholder="ابحث بالاسم…" value="${esc(q||'')}"></label>
+ <div class="cdl">${rows||'<p class="muted">مفيش نتائج.</p>'}</div>`);
+ const qi=$('#ccQ');if(qi){qi.oninput=()=>{callChoices(qi.value);setTimeout(()=>{const n=$('#ccQ');if(n){n.focus();n.setSelectionRange(qi.value.length,qi.value.length)}},0)}};
+ list.forEach(async(it,i)=>{if(!it.t||!vcAllowed(it.t))return;try{const r=await vcProbe(it.t.pid);if(ver!==VC_CHOICE_VER)return;const el=document.querySelector('[data-vcprobe="'+i+'"]');if(!el)return;
+  el.className=r.on?(r.busy?'err':'ok'):'';el.textContent=r.on?(r.busy?'متصل الآن لكنه في مكالمة أخرى':'متصل الآن — سيرنّ عنده فوراً'):r.unk?'تعذّر التحقق — جرّب الاتصال مباشرة':'غير متصل بالبرنامج الآن — يرنّ عنده فقط والبرنامج مفتوح على جهازه'}catch(_){}})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-calltab]');if(b){callChoices();return}const c=e.target.closest('[data-vcchoice]');if(!c)return;const it=VC_CHOICES[+c.dataset.vcchoice];if(!it||!it.t)return;closeM();vcCall(it.t)});
 function contactModal(s){callCard({id:s.id,name:s.name,phone:s.phone,ms:s.fb,tg:s.tg,pic:s.pic,acct:s.acct,_s:1},s.role||'مشرف')}
 
 /* ================= الاتصال الصوتي المجاني داخل البرنامج =================
@@ -5852,7 +5881,7 @@ function sosSheet(){const me=session&&session.t==='p'?P.find(p=>p.id===session.i
  </div>
  <h3 class="h3" style="margin-top:16px">أرقام الطوارئ في السعودية</h3>
  <div class="sosn"><a href="tel:911"><b>911</b><span>الطوارئ الموحد</span></a><a href="tel:997"><b>997</b><span>الإسعاف</span></a><a href="tel:999"><b>999</b><span>الشرطة</span></a><a href="tel:937"><b>937</b><span>وزارة الصحة</span></a></div>`)}
-document.addEventListener('click',e=>{if(e.target.closest('[data-homecall]')){callPilgrimDirect();return}if(e.target.closest('[data-sos]')){document.body.classList.remove('nav-open');sosSheet();return}
+document.addEventListener('click',e=>{if(e.target.closest('[data-sos]')){document.body.classList.remove('nav-open');sosSheet();return}
  const b=e.target.closest('[data-sx]');if(!b)return;const me=session&&session.t==='p'?P.find(p=>p.id===session.id):null;if(!me)return;const k=b.dataset.sx;
  if(k==='lost'){const lb=$('#lostBtn');if(lb)lb.click()}
  else if(k==='rep')reportUI(me);
