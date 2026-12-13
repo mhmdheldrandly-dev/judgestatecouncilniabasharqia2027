@@ -169,6 +169,36 @@ body.adm .nmb>div{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .vcb.on i{background:#fff;color:#14532d}
 .vcb.hg i .ic{transform:rotate(135deg)}
 .vcui.ring .vcb.ok i{animation:vcj 1.2s infinite}
+/* ===== شاشة المكالمة الواردة مالية الشاشة — زي شاشة التليفون ===== */
+.vcui.incoming .vcbox{width:100%;height:100%;justify-content:space-between;padding:52px 20px calc(44px + env(safe-area-inset-bottom,0px))}
+.vcui.incoming .vcbox::before{content:'📞 مكالمة واردة';font-size:1.15rem;color:#ffe9a8;letter-spacing:.5px}
+.vcui.incoming .vcav{width:230px;height:230px;font-size:3.4rem;margin:0}
+.vcui.incoming h2{font-size:2.1rem;line-height:1.35}
+.vcui.incoming #vcSb{font-size:1.1rem}
+.vcui.incoming #vcSt{font-size:1.15rem}
+.vcui.incoming .vcbtns{margin-top:0;gap:0;width:100%;justify-content:space-evenly}
+.vcui.incoming .vcb{font-size:1rem;min-width:90px}
+.vcui.incoming .vcb i{width:96px;height:96px}
+.vcui.incoming .vcb i .ic{width:38px;height:38px}
+.vcui.incoming .vcb.ok i{animation:vcj 1.2s infinite}
+/* ===== غرفة الدردشة الجماعية ===== */
+.chatui{position:fixed;inset:0;z-index:9999;background:var(--bg,#f5f3ee);display:flex;flex-direction:column}
+.chatui.hide{display:none}
+.chathead{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 12px;background:#0E5A4A;color:#fff;box-shadow:0 2px 10px #0003}
+.chathead b{font-size:1.15rem}
+.chathead small{display:block;opacity:.85;font-size:.8rem}
+.chathead .x{margin-inline-start:auto;background:#ffffff26;border:0;color:#fff;width:38px;height:38px;border-radius:50%;font-size:1.1rem;cursor:pointer}
+.chatmsgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.chatmsg{max-width:82%;padding:8px 12px;border-radius:16px;background:#fff;box-shadow:0 1px 3px #0001;align-self:flex-start}
+.chatmsg.mine{align-self:flex-end;background:#d9fdd3}
+.chatmsg .nm{font-size:.75rem;font-weight:700;color:#0E5A4A;margin-bottom:2px}
+.chatmsg .tm{font-size:.68rem;color:#888;margin-top:3px;text-align:end}
+.chatmsg .del{border:0;background:none;color:#c00;font-size:.72rem;cursor:pointer;padding:0;margin-top:2px}
+.chatfoot{display:flex;gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid #0001}
+.chatfoot input{flex:1;border:1px solid #ddd;border-radius:22px;padding:10px 14px;font:inherit}
+.chatfoot button{border:0;background:#25D366;color:#fff;border-radius:50%;width:46px;height:46px;font-size:1.2rem;cursor:pointer;flex:none}
+.chatfoot button:disabled{opacity:.5}
+.chatnote{padding:8px 12px;font-size:.8rem;color:#888;text-align:center}
 .vcrow{margin-top:12px}
 .vcgo{width:100%;min-height:54px;font-size:1.08rem;background:linear-gradient(135deg,#0e8a5f,#1f8a4c)!important;color:#fff!important;border:0!important}
 .vcgo .ic{color:#fff!important}
@@ -2759,6 +2789,41 @@ function callChoices(q=''){
  list.forEach(async(it,i)=>{if(!it.t||!vcAllowed(it.t))return;try{const r=await vcProbe(it.t.pid);if(ver!==VC_CHOICE_VER)return;const el=document.querySelector('[data-vcprobe="'+i+'"]');if(!el)return;
   el.className=r.on?(r.busy?'err':'ok'):'';el.textContent=r.on?(r.busy?'متصل الآن لكنه في مكالمة أخرى':'متصل الآن — سيرنّ عنده فوراً'):r.unk?'تعذّر التحقق — جرّب الاتصال مباشرة':'غير متصل بالبرنامج الآن — يرنّ عنده فقط والبرنامج مفتوح على جهازه'}catch(_){}})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-calltab]');if(b){callChoices();return}const c=e.target.closest('[data-vcchoice]');if(!c)return;const it=VC_CHOICES[+c.dataset.vcchoice];if(!it||!it.t)return;closeM();vcCall(it.t)});
+/* ================= غرفة دردشة جماعية — بديل واتساب على سحابة البرنامج =================
+   الرسايل في مجموعة مستقلة chatmsg على Firestore: كل رسالة مستند لوحده،
+   فمفيش رسايل بتضيع لو اتنين بعتوا في نفس الثانية. القراءة عامة، والكتابة
+   بحساب السحابة المرتبط بالجهاز (نفس حساب المزامنة). */
+let CHAT={open:0,timer:null,msgs:[],sending:0};
+const chatWho=()=>{try{if(session&&session.t==='p'){const me=P.find(x=>x.id===session.id);return {k:'p:'+(me?me.id:''),n:(me?me.name:'معتمر'),r:'معتمر'}}if(session&&session.t==='a')return {k:'a:'+(session.u||'admin'),n:(acctOf(session.u)||{}).name||'إدارة الرحلة',r:session.u==='admin'?'إدارة الرحلة':'مشرف'}}catch(_){}return {k:'g',n:'ضيف',r:'ضيف'}};
+const chatTime=ts=>new Date(ts).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'});
+function chatRender(){const box=$('#chatMsgs');if(!box)return;const me=chatWho();
+ box.innerHTML=CHAT.msgs.length?CHAT.msgs.map(m=>{const mine=m.k===me.k;
+  return `<div class="chatmsg${mine?' mine':''}"><div class="nm">${mine?'أنت':esc(m.n||'')} · ${esc(m.r||'')}</div><div>${esc(m.t||'')}</div><div class="tm">${chatTime(m.ts||Date.now())}</div>${(!mine&&session&&session.t==='a')?`<button class="del" data-chatdel="${esc(m.id)}">حذف الرسالة</button>`:''}</div>`}).join('')
+  :'<p class="chatnote">مفيش رسايل لسه — ابعت أول رسالة 👋</p>';
+ box.scrollTop=box.scrollHeight}
+async function chatLoad(){try{const r=await api(':runQuery',{method:'POST',body:{structuredQuery:{from:[{collectionId:'chatmsg'}],orderBy:[{field:{fieldPath:'ts'},direction:'DESCENDING'}],limit:150}}});
+  const docs=Array.isArray(r)?r:[];
+  CHAT.msgs=docs.map(x=>{const f=(x.document||{}).fields||{};const gv=(v,df)=>v&&v.stringValue!=null?v.stringValue:v&&v.integerValue!=null?+v.integerValue:df;
+   return {id:String((x.document||{}).name||'').split('/').pop(),t:gv(f.t,''),n:gv(f.n,''),r:gv(f.r,''),k:gv(f.k,''),ts:gv(f.ts,0)}}).filter(m=>m.t).sort((a,b)=>a.ts-b.ts);
+  store.set('cfg_chat',CHAT.msgs.slice(-150));chatRender();
+ }catch(_){const c=store.get('cfg_chat',[]);if(c.length){CHAT.msgs=c;chatRender()}}}
+async function chatSend(){const inp=$('#chatIn');if(!inp||CHAT.sending)return;const text=inp.value.trim();if(!text)return;
+ const me=chatWho();const m={id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),ts:Date.now(),t:text.slice(0,500),n:String(me.n).slice(0,60),r:String(me.r).slice(0,30),k:String(me.k).slice(0,60)};
+ inp.value='';CHAT.sending=1;const btn=$('#chatSend');if(btn)btn.disabled=true;
+ CHAT.msgs.push(m);store.set('cfg_chat',CHAT.msgs.slice(-150));chatRender();
+ try{await api(':commit',{method:'POST',auth:true,body:{writes:[{update:{name:DB+'/chatmsg/'+m.id,fields:{t:{stringValue:m.t},n:{stringValue:m.n},r:{stringValue:m.r},k:{stringValue:m.k},ts:{integerValue:String(m.ts)}}}}]}})}
+ catch(e){const st=$('#chatNote');if(st){st.textContent='⚠️ الرسالة ظهرت هنا بس متحفظتش في السحابة — اربط السحابة من: الإعدادات ← الربط بالسحابة، وبعدين ابعت تاني.';st.style.color='#c00'}}
+ CHAT.sending=0;if(btn)btn.disabled=false;setTimeout(chatLoad,800)}
+function openChat(){if($('#chatUI'))$('#chatUI').remove();
+ document.body.insertAdjacentHTML('beforeend',`<div id="chatUI" class="chatui" role="dialog" aria-label="غرفة الدردشة"><div class="chathead"><span style="font-size:1.5rem">💬</span><span><b>غرفة دردشة الرحلة</b><small>الكل هنا: المعتمرون والمشرفون والمستشارون</small></span><button class="x" id="chatX" type="button">✕</button></div><div class="chatmsgs" id="chatMsgs"></div><p class="chatnote" id="chatNote">الرسايل بتوصل لكل اللي فاتح البرنامج — بديل واتساب لو اتعطّل.</p><form class="chatfoot" id="chatForm"><input id="chatIn" type="text" placeholder="اكتب رسالتك…" maxlength="500" autocomplete="off"><button id="chatSend" type="submit">➤</button></form></div>`);
+ CHAT.open=1;chatRender();chatLoad();
+ $('#chatX').onclick=closeChat;
+ $('#chatForm').onsubmit=e=>{e.preventDefault();chatSend()};
+ setTimeout(()=>{const i=$('#chatIn');if(i)i.focus()},100);
+ CHAT.timer=setInterval(()=>{if(CHAT.open)chatLoad()},4000)}
+function closeChat(){CHAT.open=0;clearInterval(CHAT.timer);CHAT.timer=null;const el=$('#chatUI');if(el)el.remove()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-chatdel]');if(!b)return;if(!confirm('تحذف الرسالة دي من عند الكل؟'))return;const id=b.dataset.chatdel;
+ api(':commit',{method:'POST',auth:true,body:{writes:[{delete:DB+'/chatmsg/'+id}]}}).then(()=>{CHAT.msgs=CHAT.msgs.filter(m=>m.id!==id);store.set('cfg_chat',CHAT.msgs);chatRender()}).catch(()=>{})});
 function contactModal(s){callCard({id:s.id,name:s.name,phone:s.phone,ms:s.fb,tg:s.tg,pic:s.pic,acct:s.acct,_s:1},s.role||'مشرف')}
 
 /* ================= الاتصال الصوتي المجاني داخل البرنامج =================
@@ -2874,14 +2939,16 @@ function vcData(cur,d){if(!d||RTC.cur!==cur)return;
  else if(d.t==='reject')vcEnd('rejected');else if(d.t==='busy')vcEnd('busy');
  else if(d.t==='cancel')vcEnd(cur.dir==='in'&&cur.st!=='talk'?'missed':'ended');else if(d.t==='end')vcEnd('ended')}
 function vcMedia(cur,mc){cur.mc=mc;
- mc.on('stream',s=>{try{const pc=mc.peerConnection;pc&&pc.getSenders().forEach(snd=>{if(snd.track&&snd.track.kind==='audio'&&snd.setParameters)snd.setParameters({encodings:[{maxBitrate:32000}]})})}catch(_){}mc.on('stream',s=>{if(RTC.cur!==cur)return;const a=$('#vcAud');if(a){a.srcObject=s;a.play().catch(()=>{})}const v=$('#vcVid');if(v&&cur.video){v.srcObject=s;v.play().catch(()=>{})}const sl=$('#vcSelf');if(sl&&cur.local){sl.srcObject=cur.local;sl.play().catch(()=>{})}if(cur.st!=='talk'){cur.st='talk';cur.t0=Date.now();vcBackStop();vcUI()}});
+ /* إشارة الصوت بتيجي مرة واحدة بس — لازم تتعالج في نفس المعالج، مش معالج جوّه معالج */
+ mc.on('stream',s=>{if(RTC.cur!==cur)return;try{const pc=mc.peerConnection;pc&&pc.getSenders().forEach(snd=>{if(snd.track&&snd.track.kind==='audio'&&snd.setParameters)snd.setParameters({encodings:[{maxBitrate:32000}]})})}catch(_){}
+  const a=$('#vcAud');if(a){a.srcObject=s;a.play().catch(()=>{})}const v=$('#vcVid');if(v&&cur.video){v.srcObject=s;v.play().catch(()=>{})}const sl=$('#vcSelf');if(sl&&cur.local){sl.srcObject=cur.local;sl.play().catch(()=>{})}if(cur.st!=='talk'){cur.st='talk';cur.t0=Date.now();vcBackStop();vcUI()}});
  mc.on('close',()=>{if(RTC.cur===cur)vcEnd('ended')});mc.on('error',()=>{if(RTC.cur===cur)vcEnd('neterr')});
  setTimeout(()=>{const pc=mc.peerConnection;if(!pc)return;let lost=null;
   pc.addEventListener('connectionstatechange',()=>{if(RTC.cur!==cur)return;const s=pc.connectionState;
    if(s==='failed')vcEnd('neterr');else if(s==='disconnected'){$('#vcSt')&&($('#vcSt').textContent='ضعف في الشبكة — جارٍ إعادة الاتصال…');clearTimeout(lost);lost=setTimeout(()=>{if(RTC.cur===cur&&pc.connectionState!=='connected')vcEnd('neterr')},12000)}
    else if(s==='connected'){clearTimeout(lost);if(cur.st==='talk')vcUI()}})},0);
  /* لا صوت خلال 20 ثانية من الرد ← تعذّر الوصل */
- setTimeout(()=>{if(RTC.cur===cur&&cur.st==='conn')vcEnd('neterr')},20000)});}
+ setTimeout(()=>{if(RTC.cur===cur&&cur.st==='conn')vcEnd('neterr')},20000)}
 
 /* ---- مكالمة واردة ---- */
 function vcOnConn(c){const m=c.metadata||{};  if(m.t==='jitsi'){try{c.close()}catch(_){}return} /* نظام المضيف اتلغى */
@@ -2930,6 +2997,7 @@ const vcFmt=s=>`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padSt
 function vcUI(endCur){let el=$('#vcUI');if(!el){document.body.insertAdjacentHTML('beforeend',`<div id="vcUI" class="vcui hide" role="dialog" aria-modal="true" aria-live="polite"><div class="vcbox"><video id="vcVid" autoplay playsinline style="display:none;width:100%;max-height:52vh;object-fit:cover;border-radius:16px;background:#000"></video><video id="vcSelf" autoplay playsinline muted style="display:none;width:110px;height:150px;object-fit:cover;border-radius:12px;position:absolute;top:12px;left:12px;border:2px solid #fff"></video><span class="vcav" id="vcAv"></span><h2 id="vcNm"></h2><p id="vcSb"></p><p id="vcSt"></p><b class="vctm" id="vcTm"></b><div class="vcbtns" id="vcB"></div></div><audio id="vcAud" autoplay playsinline></audio></div>`);el=$('#vcUI');try{new MutationObserver(ovSync).observe(el,{attributes:true,attributeFilter:['class']})}catch(_){}}
  const cur=RTC.cur||endCur;clearInterval(RTC.ti);clearTimeout(RTC.tc);if(!cur){el.classList.add('hide');return}
  const t=cur.t,st=cur.st;el.classList.remove('hide');el.classList.toggle('ring',st==='ring'||st==='dial');el.classList.toggle('full',st==='talk');
+ el.classList.toggle('incoming',st==='ring'&&cur.dir==='in');
  $('#vcNm').textContent=t.name||'';$('#vcSb').textContent=t.sub||'';
  const av=$('#vcAv');av.innerHTML=t.pic?`<img src="${esc(t.pic)}" alt="">`:esc(initials(t.name||'؟'));if(t.ph&&!t.pic)getPhoto(t.ph).then(ph=>{if(ph&&$('#vcAv'))$('#vcAv').innerHTML=`<img src="${ph}" alt="">`});
  const B=(id,cls,ic,txt)=>`<button class="vcb ${cls}" id="${id}" type="button"><i>${I(ic)}</i>${txt}</button>`;
@@ -5705,6 +5773,7 @@ const ARTK={
  prayer:()=>ART.prayer,rawdah:()=>ART.rawdah,hotels:()=>ART.hotels,contacts:()=>ART.contacts,steps:()=>ART.steps,fatwa:()=>ART.fatwa,bag:()=>ART.bag,clinic:()=>ART.clinic,docs:()=>ART.docs,adhkar:()=>ART.adhkar,madinah:()=>NART.madinah,tips:()=>ART.tips,sched:()=>ART.sched,
  qibla:()=>NART.qibla,cert:()=>NART.cert,supplies:()=>NART.supplies,tasbeeh:()=>NART.tasbeeh,duas:()=>NART.duas,meds:()=>NART.meds,money:()=>NART.money,settings:()=>AART.own,home:()=>EART.home,
  sup:()=>EART.sup,sups:()=>EART.sup,makkah:()=>NART.makkah,call:()=>EART.call,rep:()=>EART.rep,
+ chat:()=>'M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z|M8 10.5h8|M8 13.5h5',
  a_grp:()=>NART.bus,
  q_call:()=>EART.call,q_brd:()=>AART.bell,q_rep:()=>EART.rep,q_cloud:()=>AART.bak,live:()=>NART.live,gather:()=>NART.gather,search:()=>NART.search,
  r_ih:()=>RART.ih,r_rk:()=>RART.rk,r_zm:()=>RART.zm,r_th:()=>RART.th};
@@ -6026,12 +6095,13 @@ document.addEventListener('click',e=>{if(e.target.closest('#qSens')){qiblaStart(
 
 /* =================== الرئيسية: كل الأيقونات في شاشة واحدة =================== */
 const SHORT={supplies:'مستلزماتي',prayer:'الصلاة',qibla:'القبلة',rawdah:'الروضة',hotels:'الفنادق',contacts:'المستشارون المنظمون',sups:'مشرفك',makkah:'مكة',steps:'المناسك',fatwa:'المفتي',bag:'الشنطة',clinic:'الصيدلية',meds:'أدويتي',docs:'مستنداتي',adhkar:'الأذكار',tasbeeh:'السبحة',duas:'دعواتي',madinah:'المدينة',tips:'نصائح',sched:'البرنامج',money:'العملة',settings:'الإعدادات'};
-const HORD=['fatwa','docs','sups','sched','hotels','supplies','adhkar','tasbeeh','duas','makkah','madinah','contacts','tips'];
+const HORD=['fatwa','docs','sups','@chat','sched','hotels','supplies','adhkar','tasbeeh','duas','makkah','madinah','contacts','tips'];
 /* أقسام لا تظهر في الرئيسية ولا في «الأقسام»: العملة والروضة محذوفتان، والشنطة/أدويتي/الصيدلية داخل «مستلزماتي» */
 /* القبلة صارت داخل «الصلاة»، والمناسك في الشريط السفلي فقط */
 const SUB_IDS=['bag','meds','clinic'],NAV_HIDE=['money','rawdah','qibla',...SUB_IDS],PARENT={qibla:['prayer','رجوع إلى الصلاة']};
 function navSecs(){return visSecs().filter(s=>!NAV_HIDE.includes(s.id))}
 const HQ={};
+HQ.chat=['غرفة الدردشة','شات جماعي للرحلة — بديل واتساب','#25D366'];
 function renderHomeGrid(){const g=$('#tiles');if(!g)return;
  const vis=navSecs().filter(s=>!['home','prayer','steps','settings'].includes(s.id)&&(s.id!=='supplies'||supList().length));
  const ord=k=>{const i=HORD.indexOf(k);return i<0?90:i};
@@ -6051,7 +6121,7 @@ let fitT=null;const fitSoon=()=>{clearTimeout(fitT);fitT=setTimeout(fitCheck,120
 try{const ro=new ResizeObserver(fitSoon);['.hside','.atop','#liveReps'].forEach(q=>{const el=$(q);if(el)ro.observe(el)})}catch(_){}
 try{document.fonts.ready.then(fitSoon)}catch(_){}
 document.addEventListener('click',e=>{if(e.target.closest('[data-av],#lvChip,[data-go="home"]'))setTimeout(fitCheck,80)});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-hq]');if(!b)return;const t=$({sup:'#emSup',call:'#emCall',rep:'#emRep'}[b.dataset.hq]);if(t)t.click()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-hq]');if(!b)return;if(b.dataset.hq==='chat'){openChat();return}const t=$({sup:'#emSup',call:'#emCall',rep:'#emRep'}[b.dataset.hq]);if(t)t.click()});
 /* أسماء قصيرة لأيقونات لوحة المشرف */
 const ATS={pil:'المعتمرون',smart:'المساعد الذكي',grp:'الباصات',raw:'الروضة',trip:'البرنامج والمواعيد',meet:'نقطة التجمع',hot:'الفنادق',stf:'المشرفون',tip:'النصائح',fat:'الفتاوى',bak:'النسخ الاحتياطي',own:'إعدادات النظام',rep:'البلاغات'};
 
