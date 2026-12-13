@@ -188,6 +188,25 @@ body.adm .nmb>div{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .chathead b{font-size:1.15rem}
 .chathead small{display:block;opacity:.85;font-size:.8rem}
 .chathead .x{margin-inline-start:auto;background:#ffffff26;border:0;color:#fff;width:38px;height:38px;border-radius:50%;font-size:1.1rem;cursor:pointer}
+.chatsearch{padding:10px;background:#fff;border-bottom:1px solid #0001}
+.chatsearch input{width:100%;border:1px solid #ddd;border-radius:22px;padding:10px 14px;font:inherit}
+.chatroom{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:#fff;border:0;border-radius:16px;padding:12px;cursor:pointer;box-shadow:0 1px 3px #0001;font:inherit}
+.chatroom b{display:block;font-size:1rem}
+.chatroom small{display:block;color:#666;font-size:.82rem;margin-top:2px}
+.chatroom .crav{font-size:1.6rem}
+.chatroom .go{margin-inline-start:auto;font-size:1.4rem;color:#999}
+.chatemoji{display:flex;flex-wrap:wrap;gap:4px;padding:8px;background:#fff;border-top:1px solid #0001;max-height:120px;overflow-y:auto}
+.chatemoji button{border:0;background:none;font-size:1.5rem;cursor:pointer;padding:4px}
+.chatattach{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#eee;font-size:1.2rem;cursor:pointer;flex:none}
+.chatfoot button#chatEmoBtn{background:#eee;color:#000}
+.chatimg{max-width:220px;max-height:220px;border-radius:12px;display:block;margin:4px 0}
+.chatfile{display:block;color:#0E5A4A;font-weight:700;margin:4px 0}
+.chatops{display:flex;gap:10px;margin-top:4px}
+.chatops button{border:0;background:none;color:#666;font:inherit;font-size:.75rem;cursor:pointer;padding:0}
+.chatedit{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.chatedit input{flex:1;min-width:120px;border:1px solid #ddd;border-radius:10px;padding:6px 8px;font:inherit}
+.chatedit .btn{min-height:32px;padding:0 10px}
+.edited{color:#888;font-weight:400}
 .chatmsgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
 .chatmsg{max-width:82%;padding:8px 12px;border-radius:16px;background:#fff;box-shadow:0 1px 3px #0001;align-self:flex-start}
 .chatmsg.mine{align-self:flex-end;background:#d9fdd3}
@@ -1836,14 +1855,14 @@ body.has-nav.home-view main>footer.credit,body.adm:not(.adm-in) main>footer.cred
 <!-- ===== مواقيت الصلاة ===== -->
 <section class="sec wrap hide" data-sec="prayer">
   <h2>مواقيت الصلاة</h2>
-  <div class="city" id="prCity"><button data-pc="mak" type="button">مكة المكرمة</button><button data-pc="mad" type="button">المدينة المنورة</button></div>
+  <div class="city" id="prCity"><button data-pc="cai" type="button">القاهرة</button><button data-pc="mak" type="button">مكة المكرمة</button><button data-pc="mad" type="button">المدينة المنورة</button></div>
   <div class="prnext" id="prNext"></div>
   <div class="card prl" id="prList"></div>
   <div class="prtools"><label class="sw">يوم آخر: <input type="date" id="prDate"></label><button class="btn" id="prToday" type="button">اليوم</button></div>
   <p class="sample">حساب فلكي على تقويم أم القرى (الفجر 18.5°، العشاء بعد المغرب بـ 90 دقيقة) بتوقيت السعودية؛ قد يختلف دقيقة أو دقيقتين عن أذان الحرمين، والعبرة بالأذان.</p>
   <h3 class="h3">التنبيهات والأذان</h3>
   <div class="card"><div class="bd">
-    <label class="fld"><span>تنبيهات الأذان</span><select id="prMode"><option value="auto">تلقائي حسب مكان الرحلة</option><option value="mak">مكة المكرمة دائماً</option><option value="mad">المدينة المنورة دائماً</option><option value="off">إيقاف تنبيهات الصلاة</option></select></label>
+    <label class="fld"><span>تنبيهات الأذان</span><select id="prMode"><option value="auto">تلقائي: القاهرة قبل السفر — السعودية أثناء الرحلة</option><option value="cai">القاهرة دائماً</option><option value="mak">مكة المكرمة دائماً</option><option value="mad">المدينة المنورة دائماً</option><option value="off">إيقاف تنبيهات الصلاة</option></select></label>
     <label class="sw"><input type="checkbox" id="prPre"> تنبيه قبل الأذان بـ <select id="prPm"><option>5</option><option>10</option><option>15</option><option>20</option><option>30</option></select> دقيقة</label>
     <label class="sw"><input type="checkbox" id="prAdh"> تشغيل الأذان عند دخول الوقت</label>
     <label class="fld" style="margin-top:6px"><span>مستوى صوت الأذان</span><input type="range" id="prVol" min="0.2" max="1" step="0.1"></label>
@@ -2789,41 +2808,83 @@ function callChoices(q=''){
  list.forEach(async(it,i)=>{if(!it.t||!vcAllowed(it.t))return;try{const r=await vcProbe(it.t.pid);if(ver!==VC_CHOICE_VER)return;const el=document.querySelector('[data-vcprobe="'+i+'"]');if(!el)return;
   el.className=r.on?(r.busy?'err':'ok'):'';el.textContent=r.on?(r.busy?'متصل الآن لكنه في مكالمة أخرى':'متصل الآن — سيرنّ عنده فوراً'):r.unk?'تعذّر التحقق — جرّب الاتصال مباشرة':'غير متصل بالبرنامج الآن — يرنّ عنده فقط والبرنامج مفتوح على جهازه'}catch(_){}})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-calltab]');if(b){callChoices();return}const c=e.target.closest('[data-vcchoice]');if(!c)return;const it=VC_CHOICES[+c.dataset.vcchoice];if(!it||!it.t)return;closeM();vcCall(it.t)});
-/* ================= غرفة دردشة جماعية — بديل واتساب على سحابة البرنامج =================
-   الرسايل في مجموعة مستقلة chatmsg على Firestore: كل رسالة مستند لوحده،
-   فمفيش رسايل بتضيع لو اتنين بعتوا في نفس الثانية. القراءة عامة، والكتابة
-   بحساب السحابة المرتبط بالجهاز (نفس حساب المزامنة). */
-let CHAT={open:0,timer:null,msgs:[],sending:0};
+/* ================= غرفة دردشة — جماعي + خاص، ملفات، إيموجي، تعديل وحذف =================
+   كل رسالة مستند لوحده في مجموعة chatmsg على Firestore (حقل room):
+   room='grp' للغرفة الجماعية، وroom='dm:A|B' للخاص (مفتاحا الطرفين مرتبين).
+   القراءة عامة، والكتابة بحساب السحابة المرتبط بالجهاز (نفس حساب المزامنة). */
+let CHAT={open:0,view:'rooms',room:'grp',roomName:'',timer:null,msgs:[],sending:0,editId:null,query:''};
 const chatWho=()=>{try{if(session&&session.t==='p'){const me=P.find(x=>x.id===session.id);return {k:'p:'+(me?me.id:''),n:(me?me.name:'معتمر'),r:'معتمر'}}if(session&&session.t==='a')return {k:'a:'+(session.u||'admin'),n:(acctOf(session.u)||{}).name||'إدارة الرحلة',r:session.u==='admin'?'إدارة الرحلة':'مشرف'}}catch(_){}return {k:'g',n:'ضيف',r:'ضيف'}};
 const chatTime=ts=>new Date(ts).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'});
-function chatRender(){const box=$('#chatMsgs');if(!box)return;const me=chatWho();
- box.innerHTML=CHAT.msgs.length?CHAT.msgs.map(m=>{const mine=m.k===me.k;
-  return `<div class="chatmsg${mine?' mine':''}"><div class="nm">${mine?'أنت':esc(m.n||'')} · ${esc(m.r||'')}</div><div>${esc(m.t||'')}</div><div class="tm">${chatTime(m.ts||Date.now())}</div>${(!mine&&session&&session.t==='a')?`<button class="del" data-chatdel="${esc(m.id)}">حذف الرسالة</button>`:''}</div>`}).join('')
+const chatKey=room=>'cfg_chat_'+String(room).replace(/[^A-Za-z0-9]/g,'_');
+const chatFields=m=>{const f={room:{stringValue:m.room},t:{stringValue:String(m.t||'')},n:{stringValue:String(m.n||'')},r:{stringValue:String(m.r||'')},k:{stringValue:String(m.k||'')},ts:{integerValue:String(m.ts||0)}};if(m.file){f.file={stringValue:m.file};f.fname={stringValue:m.fname||'ملف'};f.ftype={stringValue:m.ftype||''}}if(m.ed)f.ed={stringValue:'1'};return f};
+function chatPeople(){const me=chatWho(),out=[];try{(P||[]).forEach(p=>{if('p:'+p.id!==me.k)out.push({k:'p:'+p.id,n:p.name,r:'معتمر · باص '+(p.bus||'؟')})})}catch(_){}
+ try{(ACCTS||[]).forEach(a=>{if('a:'+a.u!==me.k)out.push({k:'a:'+a.u,n:a.name||a.u,r:a.u==='admin'?'إدارة الرحلة':'مشرف'})})}catch(_){}
+ try{(STAFF||[]).forEach(s=>{const n=s.name||'';if(n&&!out.some(x=>x.n===n))out.push({k:'s:'+n,n,r:'مشرف'})})}catch(_){}return out}
+const chatDmId=otherK=>{const me=chatWho();return 'dm:'+[me.k,otherK].sort().join('|')};
+const chatEmojis=['😀','😂','❤️','🙏','👍','👏','🕋','🕌','✈️','😍','😊','🌹','🤲','📿','🙌','💚','⭐','🎉','😅','🥰','👋','🙋','🕊️','📖','🤍','😢','🔥','💐'];
+function chatShell(){return `<div id="chatUI" class="chatui" role="dialog" aria-label="الدردشة"><div class="chathead"><button class="x" id="chatBack" type="button" style="margin-inline-start:0;margin-inline-end:6px;display:none">‹</button><span style="font-size:1.5rem">💬</span><span><b id="chatTitle">الدردشة</b><small id="chatSub">غرفة جماعية + محادثات خاصة</small></span><button class="x" id="chatX" type="button">✕</button></div><div id="chatBody" style="flex:1;display:flex;flex-direction:column;overflow:hidden"></div></div>`}
+function chatRoomsHTML(){const q=(CHAT.query||'').trim(),people=chatPeople().filter(p=>!q||p.n.includes(q)||(p.r||'').includes(q));
+ return `<div class="chatsearch"><input id="chatSearch" type="search" placeholder="🔍 ابحث باسم أي معتمر أو مشرف…" value="${esc(CHAT.query)}"></div>
+ <div class="chatmsgs" id="chatRoomsList">
+  <button class="chatroom" type="button" data-chatroom="grp"><span class="crav">👥</span><span><b>غرفة الرحلة الجماعية</b><small>الكل هنا: المعتمرون والمشرفون</small></span><span class="go">‹</span></button>
+  ${people.length?`<p class="chatnote" style="text-align:start">محادثة خاصة — دوس على الاسم:</p>`:''}
+  ${people.map(p=>`<button class="chatroom" type="button" data-chatroom="${esc(chatDmId(p.k))}" data-chatname="${esc(p.n)}"><span class="crav">👤</span><span><b>${esc(p.n)}</b><small>${esc(p.r)}</small></span><span class="go">‹</span></button>`).join('')||'<p class="chatnote">مفيش حد تاني لسه — لما يدخل معتمرين هيظهروا هنا.</p>'}
+ </div>`}
+function chatRoomHTML(){return `<div class="chatmsgs" id="chatMsgs"></div><p class="chatnote" id="chatNote">الرسايل بتوصل لكل الأجهزة — دوس على «تعديل» أو «حذف» تحت رسالتك.</p>
+ <div class="chatemoji hide" id="chatEmoji">${chatEmojis.map(e=>`<button type="button" data-emo="${e}">${e}</button>`).join('')}</div>
+ <form class="chatfoot" id="chatForm"><button type="button" id="chatEmoBtn" title="إيموجي">😀</button><label class="chatattach" title="إرسال ملف أو صورة">📎<input type="file" id="chatFile" hidden></label><input id="chatIn" type="text" placeholder="اكتب رسالتك…" maxlength="500" autocomplete="off"><button id="chatSend" type="submit">➤</button></form>`}
+function chatShowRooms(){CHAT.view='rooms';const body=$('#chatBody');if(!body)return;body.innerHTML=chatRoomsHTML();
+ $('#chatTitle').textContent='الدردشة';$('#chatSub').textContent='غرفة جماعية + محادثات خاصة';$('#chatBack').style.display='none';
+ const s=$('#chatSearch');if(s)s.oninput=()=>{CHAT.query=s.value;chatShowRooms();const s2=$('#chatSearch');if(s2){s2.focus();s2.setSelectionRange(s2.value.length,s2.value.length)}}}
+function chatShowRoom(){CHAT.view='room';const body=$('#chatBody');if(!body)return;body.innerHTML=chatRoomHTML();
+ $('#chatTitle').textContent=CHAT.roomName||'الدردشة';$('#chatSub').textContent=CHAT.room==='grp'?'الكل هنا: المعتمرون والمشرفون':'محادثة خاصة';$('#chatBack').style.display='';
+ $('#chatEmoBtn').onclick=()=>{$('#chatEmoji').classList.toggle('hide')};
+ $$('#chatEmoji [data-emo]').forEach(b=>b.onclick=()=>{const i=$('#chatIn');if(i){i.value+=b.dataset.emo;i.focus()}});
+ $('#chatFile').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)chatSendFile(f)};
+ $('#chatForm').onsubmit=e=>{e.preventDefault();chatSendMsg({t:$('#chatIn').value.trim()})};
+ setTimeout(()=>{const i=$('#chatIn');if(i)i.focus()},100);chatRender()}
+function chatRender(){const box=$('#chatMsgs');if(!box||CHAT.view!=='room')return;const me=chatWho();
+ box.innerHTML=CHAT.msgs.length?CHAT.msgs.map(m=>{const mine=m.k===me.k,canDel=mine||(session&&session.t==='a');
+  const body=m.id===CHAT.editId?`<div class="chatedit"><input id="chatEditIn" value="${esc(m.t)}" maxlength="500"><button class="btn p" data-chatsave="${esc(m.id)}">حفظ</button><button class="btn" data-chatcancel>إلغاء</button></div>`
+   :m.file?(m.ftype||'').startsWith('image/')?`<a href="${m.file}" target="_blank" rel="noopener"><img class="chatimg" src="${m.file}" alt="${esc(m.fname||'صورة')}"></a><div>${esc(m.fname||'')}</div>`
+   :`<a class="chatfile" href="${m.file}" download="${esc(m.fname||'ملف')}">📎 ${esc(m.fname||'ملف')} — دوس للتحميل</a>`
+   :`<div>${esc(m.t||'')}</div>`;
+  return `<div class="chatmsg${mine?' mine':''}"><div class="nm">${mine?'أنت':esc(m.n||'')} · ${esc(m.r||'')}${m.ed?' · <span class="edited">تم التعديل</span>':''}</div>${body}<div class="tm">${chatTime(m.ts||Date.now())}</div>${(mine||canDel)?`<div class="chatops">${mine?`<button data-chatedit="${esc(m.id)}">✏️ تعديل</button>`:''}${canDel?`<button data-chatdel="${esc(m.id)}">🗑 حذف</button>`:''}</div>`:''}</div>`}).join('')
   :'<p class="chatnote">مفيش رسايل لسه — ابعت أول رسالة 👋</p>';
- box.scrollTop=box.scrollHeight}
-async function chatLoad(){try{const r=await api(':runQuery',{method:'POST',body:{structuredQuery:{from:[{collectionId:'chatmsg'}],orderBy:[{field:{fieldPath:'ts'},direction:'DESCENDING'}],limit:150}}});
+ box.scrollTop=box.scrollHeight;const ei=$('#chatEditIn');if(ei)ei.focus()}
+async function chatLoad(){try{const r=await api(':runQuery',{method:'POST',body:{structuredQuery:{from:[{collectionId:'chatmsg'}],where:{fieldFilter:{field:{fieldPath:'room'},op:'EQUAL',value:{stringValue:CHAT.room}}},orderBy:[{field:{fieldPath:'ts'},direction:'DESCENDING'}],limit:150}}});
   const docs=Array.isArray(r)?r:[];
   CHAT.msgs=docs.map(x=>{const f=(x.document||{}).fields||{};const gv=(v,df)=>v&&v.stringValue!=null?v.stringValue:v&&v.integerValue!=null?+v.integerValue:df;
-   return {id:String((x.document||{}).name||'').split('/').pop(),t:gv(f.t,''),n:gv(f.n,''),r:gv(f.r,''),k:gv(f.k,''),ts:gv(f.ts,0)}}).filter(m=>m.t).sort((a,b)=>a.ts-b.ts);
-  store.set('cfg_chat',CHAT.msgs.slice(-150));chatRender();
- }catch(_){const c=store.get('cfg_chat',[]);if(c.length){CHAT.msgs=c;chatRender()}}}
-async function chatSend(){const inp=$('#chatIn');if(!inp||CHAT.sending)return;const text=inp.value.trim();if(!text)return;
- const me=chatWho();const m={id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),ts:Date.now(),t:text.slice(0,500),n:String(me.n).slice(0,60),r:String(me.r).slice(0,30),k:String(me.k).slice(0,60)};
- inp.value='';CHAT.sending=1;const btn=$('#chatSend');if(btn)btn.disabled=true;
- CHAT.msgs.push(m);store.set('cfg_chat',CHAT.msgs.slice(-150));chatRender();
- try{await api(':commit',{method:'POST',auth:true,body:{writes:[{update:{name:DB+'/chatmsg/'+m.id,fields:{t:{stringValue:m.t},n:{stringValue:m.n},r:{stringValue:m.r},k:{stringValue:m.k},ts:{integerValue:String(m.ts)}}}}]}})}
+   return {id:String((x.document||{}).name||'').split('/').pop(),room:gv(f.room,'grp'),t:gv(f.t,''),n:gv(f.n,''),r:gv(f.r,''),k:gv(f.k,''),ts:gv(f.ts,0),file:gv(f.file,''),fname:gv(f.fname,''),ftype:gv(f.ftype,''),ed:!!gv(f.ed,'')}}).filter(m=>m.t||m.file).sort((a,b)=>a.ts-b.ts);
+  store.set(chatKey(CHAT.room),CHAT.msgs.slice(-150));chatRender();
+ }catch(_){const c=store.get(chatKey(CHAT.room),[]);if(c.length){CHAT.msgs=c;chatRender()}}}
+async function chatSendMsg(extra){const inp=$('#chatIn');let text=(extra.t||'').trim();if(!text&&!extra.file)return;
+ const me=chatWho();const m={id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),room:CHAT.room,ts:Date.now(),t:text.slice(0,500),n:String(me.n).slice(0,60),r:String(me.r).slice(0,30),k:String(me.k).slice(0,60),...(extra.file?{file:extra.file,fname:extra.fname||'ملف',ftype:extra.ftype||''}:{})};
+ if(inp)inp.value='';CHAT.sending=1;const btn=$('#chatSend');if(btn)btn.disabled=true;
+ CHAT.msgs.push(m);store.set(chatKey(CHAT.room),CHAT.msgs.slice(-150));chatRender();
+ try{await api(':commit',{method:'POST',auth:true,body:{writes:[{update:{name:DB+'/chatmsg/'+m.id,fields:chatFields(m)}}]}})}
  catch(e){const st=$('#chatNote');if(st){st.textContent='⚠️ الرسالة ظهرت هنا بس متحفظتش في السحابة — اربط السحابة من: الإعدادات ← الربط بالسحابة، وبعدين ابعت تاني.';st.style.color='#c00'}}
  CHAT.sending=0;if(btn)btn.disabled=false;setTimeout(chatLoad,800)}
+async function chatSendFile(f){let data,ftype=f.type||'',fname=f.name||'ملف';
+ if(ftype.startsWith('image/')){try{data=await new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(f);img.onload=()=>{const k=Math.min(1,1200/Math.max(img.width,img.height,1)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(img.width*k));cv.height=Math.max(1,Math.round(img.height*k));cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(u);res(cv.toDataURL('image/jpeg',.72))};img.onerror=rej;img.src=u})}catch(_){return}}
+ else{if(f.size>700000){const st=$('#chatNote');if(st){st.textContent='الملف أكبر من 700KB — ابعته صورة أو اضغطه الأول.';st.style.color='#c00'}return}
+  data=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)})}
+ chatSendMsg({file:data,fname,ftype,t:'📎 '+fname})}
 function openChat(){if($('#chatUI'))$('#chatUI').remove();
- document.body.insertAdjacentHTML('beforeend',`<div id="chatUI" class="chatui" role="dialog" aria-label="غرفة الدردشة"><div class="chathead"><span style="font-size:1.5rem">💬</span><span><b>غرفة دردشة الرحلة</b><small>الكل هنا: المعتمرون والمشرفون والمستشارون</small></span><button class="x" id="chatX" type="button">✕</button></div><div class="chatmsgs" id="chatMsgs"></div><p class="chatnote" id="chatNote">الرسايل بتوصل لكل اللي فاتح البرنامج — بديل واتساب لو اتعطّل.</p><form class="chatfoot" id="chatForm"><input id="chatIn" type="text" placeholder="اكتب رسالتك…" maxlength="500" autocomplete="off"><button id="chatSend" type="submit">➤</button></form></div>`);
- CHAT.open=1;chatRender();chatLoad();
- $('#chatX').onclick=closeChat;
- $('#chatForm').onsubmit=e=>{e.preventDefault();chatSend()};
- setTimeout(()=>{const i=$('#chatIn');if(i)i.focus()},100);
- CHAT.timer=setInterval(()=>{if(CHAT.open)chatLoad()},4000)}
+ document.body.insertAdjacentHTML('beforeend',chatShell());
+ CHAT.open=1;CHAT.room='grp';CHAT.roomName='غرفة الرحلة الجماعية';chatShowRooms();
+ $('#chatX').onclick=closeChat;$('#chatBack').onclick=()=>{CHAT.editId=null;chatShowRooms()};
+ CHAT.timer=setInterval(()=>{if(CHAT.open&&CHAT.view==='room')chatLoad()},4000)}
 function closeChat(){CHAT.open=0;clearInterval(CHAT.timer);CHAT.timer=null;const el=$('#chatUI');if(el)el.remove()}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-chatdel]');if(!b)return;if(!confirm('تحذف الرسالة دي من عند الكل؟'))return;const id=b.dataset.chatdel;
- api(':commit',{method:'POST',auth:true,body:{writes:[{delete:DB+'/chatmsg/'+id}]}}).then(()=>{CHAT.msgs=CHAT.msgs.filter(m=>m.id!==id);store.set('cfg_chat',CHAT.msgs);chatRender()}).catch(()=>{})});
+document.addEventListener('click',e=>{
+ const roomBtn=e.target.closest('[data-chatroom]');if(roomBtn){CHAT.room=roomBtn.dataset.chatroom;CHAT.roomName=roomBtn.dataset.chatname||'غرفة الرحلة الجماعية';CHAT.editId=null;chatShowRoom();chatLoad();return}
+ const del=e.target.closest('[data-chatdel]');if(del){if(!confirm('تحذف الرسالة دي؟'))return;const id=del.dataset.chatdel;
+  api(':commit',{method:'POST',auth:true,body:{writes:[{delete:DB+'/chatmsg/'+id}]}}).then(()=>{CHAT.msgs=CHAT.msgs.filter(m=>m.id!==id);store.set(chatKey(CHAT.room),CHAT.msgs);chatRender()}).catch(()=>{});return}
+ const ed=e.target.closest('[data-chatedit]');if(ed){CHAT.editId=ed.dataset.chatedit;chatRender();return}
+ if(e.target.closest('[data-chatcancel]')){CHAT.editId=null;chatRender();return}
+ const sv=e.target.closest('[data-chatsave]');if(sv){const id=sv.dataset.chatsave,m=CHAT.msgs.find(x=>x.id===id),inp=$('#chatEditIn');if(!m||!inp)return;m.t=inp.value.trim().slice(0,500);m.ed=1;CHAT.editId=null;
+  api(':commit',{method:'POST',auth:true,body:{writes:[{update:{name:DB+'/chatmsg/'+id,fields:chatFields(m)}}]}}).then(()=>{store.set(chatKey(CHAT.room),CHAT.msgs);chatRender()}).catch(()=>{const st=$('#chatNote');if(st)st.textContent='⚠️ التعديل متحفظش — اربط السحابة.'});return}
+});
 function contactModal(s){callCard({id:s.id,name:s.name,phone:s.phone,ms:s.fb,tg:s.tg,pic:s.pic,acct:s.acct,_s:1},s.role||'مشرف')}
 
 /* ================= الاتصال الصوتي المجاني داخل البرنامج =================
@@ -5283,9 +5344,15 @@ const tzOff=tz=>tz==='Africa/Cairo'?'+02:00':'+03:00';
 const atTs=(at,tz)=>Date.parse(String(at).slice(0,16)+':00'+tzOff(tz));
 let DEP,RET;function recalcTrip(){const d=EVD.find(e=>e.k==='dep'),r=EVD.find(e=>e.k==='ret');DEP=d?atTs(d.at,d.tz):atTs(tripStart()+'T06:30','Africa/Cairo');RET=r?atTs(r.at,r.tz):atTs(tripEnd()+'T16:15','Asia/Riyadh')}
 recalcTrip();
+/* ---------- توقيت العرض: القاهرة قبل السفر وبعده، والسعودية أثناء الرحلة ----------
+   قبل كده كان كل حاجة بتتعرض بتوقيت مكة (UTC+3) حتى والمعتمر لسه في القاهرة
+   (UTC+2) — فالساعة كانت سابقة بساعة. */
+function prayCity(ts){try{if(PR.mode==='mak'||PR.mode==='mad'||PR.mode==='cai')return PR.mode}catch(_){}try{return ts<DEP?'cai':(phaseCity(ts)||'mak')}catch(_){return 'mak'}}
+function dispTZ(){try{return prayCity(Date.now())==='cai'?'Africa/Cairo':'Asia/Riyadh'}catch(_){return 'Asia/Riyadh'}}
+function pday(ts){const d=new Date(ts+(prayCity(ts)==='cai'?2:3)*3600e3);return{y:d.getUTCFullYear(),m:d.getUTCMonth()+1,d:d.getUTCDate()}}
 const HL={48:'يومين',24:'24 ساعة',12:'12 ساعة',6:'6 ساعات',3:'3 ساعات',2:'ساعتين',1:'ساعة واحدة',.5:'نصف ساعة'};const hl=h=>HL[h]||(h>=1?h+' ساعة':Math.round(h*60)+' دقيقة');
-const fmtAt=(ts,tz='Asia/Riyadh')=>new Date(ts).toLocaleString('ar-EG',{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit',timeZone:tz});
-const fmtT=ts=>new Date(ts).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Riyadh'});
+const fmtAt=(ts,tz)=>new Date(ts).toLocaleString('ar-EG',{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit',timeZone:tz||dispTZ()});
+const fmtT=ts=>new Date(ts).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit',timeZone:dispTZ()});
 function tripRem(){const out=[];EVD.forEach(e=>{const at=atTs(e.at,e.tz);if(!at)return;String(e.L).split(',').map(Number).filter(x=>x>0).forEach(h=>{const tp=(e.k==='dep'&&DEP_TIP[h])||e.tip;out.push({key:'ev_'+e.k+'_'+e.at+'_'+h,when:at-h*3600e3,title:`تذكير: ${e.t} بعد ${hl(h)}`,body:`الموعد: ${fmtAt(at,e.tz)}${tp?' — '+tp:''}`})})});
  const me=session&&session.t==='p'&&P.find(p=>p.id===session.id);
  if(me&&me.rawdahAt){const at=atTs(me.rawdahAt,'Asia/Riyadh');[24,3,1].forEach(h=>out.push({key:'rw_'+me.rawdahAt+'_'+h,when:at-h*3600e3,title:`تذكير: موعد الروضة الشريفة بعد ${hl(h)}`,body:`الموعد: ${fmtAt(at)} — جهّز التصريح في تطبيق «نسك» واحضر قبل الموعد.`}))}
@@ -5295,25 +5362,25 @@ function tripRem(){const out=[];EVD.forEach(e=>{const at=atTs(e.at,e.tz);if(!at)
 const dr=Math.PI/180,sn=d=>Math.sin(d*dr),cs=d=>Math.cos(d*dr),tn=d=>Math.tan(d*dr),asn=x=>Math.asin(x)/dr,acs=x=>Math.acos(x)/dr,fx=(a,b)=>a-b*Math.floor(a/b);
 const jul=(y,m,d)=>{if(m<=2){y--;m+=12}const A=Math.floor(y/100),B=2-A+Math.floor(A/4);return Math.floor(365.25*(y+4716))+Math.floor(30.6001*(m+1))+d+B-1524.5};
 function sunP(jd){const D=jd-2451545,g=fx(357.529+.98560028*D,360),q=fx(280.459+.98564736*D,360),L=fx(q+1.915*sn(g)+.02*sn(2*g),360),e=23.439-.00000036*D,RA=fx(Math.atan2(cs(e)*sn(L),cs(L))/dr/15,24);return{d:asn(sn(e)*sn(L)),eq:q/15-RA}}
-const CITY={mak:{n:'مكة المكرمة',lat:21.4225,lng:39.8262},mad:{n:'المدينة المنورة',lat:24.4672,lng:39.6112}};
+const CITY={mak:{n:'مكة المكرمة',lat:21.4225,lng:39.8262},mad:{n:'المدينة المنورة',lat:24.4672,lng:39.6112},cai:{n:'القاهرة',lat:30.0444,lng:31.2357}};
 const PN=[['fajr','الفجر'],['sunrise','الشروق'],['dhuhr','الظهر'],['asr','العصر'],['maghrib','المغرب'],['isha','العشاء']];
 function pTimes(y,m,d,c){const {lat,lng}=CITY[c],jd=jul(y,m,d)-lng/360;
  const mid=t=>fx(12-sunP(jd+t).eq,24);
  const ang=(a,t,ccw)=>{const s=sunP(jd+t),T=acs((-sn(a)-sn(s.d)*sn(lat))/(cs(s.d)*cs(lat)))/15;return mid(t)+(ccw?-T:T)};
  const asr=t=>{const s=sunP(jd+t);return ang(-Math.atan(1/(1+tn(Math.abs(lat-s.d))))/dr,t)};
- const h={fajr:ang(18.5,5/24,1),sunrise:ang(.833,6/24,1),dhuhr:mid(.5),asr:asr(13/24),maghrib:ang(.833,18/24)};h.isha=h.maghrib+1.5;
- const base=Date.UTC(y,m-1,d),o={};for(const k in h)o[k]=base+Math.round((h[k]+3-lng/15)*60)*60e3-3*3600e3;return o}
+ const h={fajr:ang(c==='cai'?19.5:18.5,5/24,1),sunrise:ang(.833,6/24,1),dhuhr:mid(.5),asr:asr(13/24),maghrib:ang(.833,18/24)};if(c==='cai')h.isha=ang(17.5,19/24);else h.isha=h.maghrib+1.5;
+ const base=Date.UTC(y,m-1,d),o={},off=c==='cai'?2:3;for(const k in h)o[k]=base+Math.round((h[k]+off-lng/15)*60)*60e3-off*3600e3;return o}
 const ksa=ts=>{const d=new Date(ts+3*3600e3);return{y:d.getUTCFullYear(),m:d.getUTCMonth()+1,d:d.getUTCDate()}};
 const pad=n=>String(n).padStart(2,'0'),ymd=o=>`${o.y}-${pad(o.m)}-${pad(o.d)}`;
 const phaseCity=cityAt;
-let PR={mode:'auto',pre:true,adh:true,pm:15,vol:1,...store.get('prayer',{})}, prCity=curCity(), prDay=null;
+let PR={mode:'auto',pre:true,adh:true,pm:15,vol:1,...store.get('prayer',{})}, prCity=prayCity(Date.now()), prDay=null;
 function prayRem(){if(PR.mode==='off')return[];const out=[],now=Date.now();
- for(const off of [0,1]){const ts=now+off*864e5,dd=ksa(ts),c=PR.mode==='auto'?phaseCity(ts):PR.mode;if(!c)continue;const t=pTimes(dd.y,dd.m,dd.d,c);
+ for(const off of [0,1]){const ts=now+off*864e5,dd=pday(ts),c=prayCity(ts);if(!c)continue;const t=pTimes(dd.y,dd.m,dd.d,c);
   PN.forEach(([k,n])=>{if(k==='sunrise')return;out.push({key:`pr_${c}_${ymd(dd)}_${k}`,when:t[k],title:`حان الآن موعد أذان ${n}`,body:`${CITY[c].n} — ${fmtT(t[k])}`});
    if(PR.pre)out.push({key:`pre_${c}_${ymd(dd)}_${k}`,when:t[k]-(PR.pm||15)*60e3,title:`بقي ${PR.pm||15} دقيقة على أذان ${n}`,body:`${CITY[c].n} — الأذان ${fmtT(t[k])}`})})}
  return out}
 function renderPrayer(){
- const d=prDay||ksa(Date.now()),t=pTimes(d.y,d.m,d.d,prCity),now=Date.now(),isToday=ymd(d)===ymd(ksa(now));
+ const d=prDay||pday(Date.now()),t=pTimes(d.y,d.m,d.d,prCity),now=Date.now(),isToday=ymd(d)===ymd(pday(now));
  $('#prDate').value=ymd(d);$$('#prCity button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pc===prCity));
  let nx=PN.find(([k])=>k!=='sunrise'&&t[k]>now);let cur=isToday?[...PN].reverse().find(([k])=>k!=='sunrise'&&t[k]<=now):null;
  $('#prList').innerHTML=PN.map(([k,n])=>`<div class="pr${k==='sunrise'?' sun':''}${cur&&cur[0]===k?' cur':''}"><span>${n}</span><b>${fmtT(t[k])}</b></div>`).join('');
@@ -5400,10 +5467,10 @@ const ADHAN_MINI='data:audio/mpeg;base64,SUQzBAAAAAABBlRYWFgAAAASAAADbWFqb3JfYnJ
 async function playAdhan(){const src=await adhanSrc();if(!AU)AU=new Audio();
  for(const s of [src,ADHAN_MINI]){if(!s)continue;try{AU.src=s;AU.volume=PR.vol;await AU.play();return s===ADHAN_MINI?'mini':'file'}catch(e){if(e&&e.name==='NotAllowedError')break}}return'none'}
 function chime(){try{ADX=ADX||new (window.AudioContext||window.webkitAudioContext)();const t=ADX.currentTime;[660,880].forEach((f,i)=>{const o=ADX.createOscillator(),g=ADX.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t+i*.22);g.gain.linearRampToValueAtTime(.25*PR.vol,t+i*.22+.03);g.gain.exponentialRampToValueAtTime(.0001,t+i*.22+.7);o.connect(g).connect(ADX.destination);o.start(t+i*.22);o.stop(t+i*.22+.75)})}catch(_){}}
-function nextPray(now){for(const off of[0,1]){const ts=now+off*864e5,dd=ksa(ts),c=(PR.mode==='mak'||PR.mode==='mad')?PR.mode:(phaseCity(ts)||'mak'),t=pTimes(dd.y,dd.m,dd.d,c);
+function nextPray(now){for(const off of[0,1]){const ts=now+off*864e5,dd=pday(ts),c=prayCity(ts),t=pTimes(dd.y,dd.m,dd.d,c);
   for(const [k,n] of PN){if(k==='sunrise')continue;if(t[k]>now)return{k,n,when:t[k],c};}}return null}
 function prayTick(){const N=$('#ptN'),C2=$('#ptC');if(!N||!C2)return;const now=Date.now();
- const dd=ksa(now),c0=(PR.mode==='mak'||PR.mode==='mad')?PR.mode:(phaseCity(now)||'mak'),t0=pTimes(dd.y,dd.m,dd.d,c0);
+ const dd=pday(now),c0=prayCity(now),t0=pTimes(dd.y,dd.m,dd.d,c0);
  const just=PN.find(([k])=>k!=='sunrise'&&now>=t0[k]&&now-t0[k]<60e3);const tile=C2.closest('.tile,.pcard');
  if(just){N.textContent=just[1];C2.textContent='حان الأذان';tile&&tile.classList.add('soon');return}
  const nx=nextPray(now);if(!nx)return;const sec=Math.max(0,Math.floor((nx.when-now)/1000)),h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s2=sec%60,p=x=>String(x).padStart(2,'0');
@@ -5773,7 +5840,8 @@ const ARTK={
  prayer:()=>ART.prayer,rawdah:()=>ART.rawdah,hotels:()=>ART.hotels,contacts:()=>ART.contacts,steps:()=>ART.steps,fatwa:()=>ART.fatwa,bag:()=>ART.bag,clinic:()=>ART.clinic,docs:()=>ART.docs,adhkar:()=>ART.adhkar,madinah:()=>NART.madinah,tips:()=>ART.tips,sched:()=>ART.sched,
  qibla:()=>NART.qibla,cert:()=>NART.cert,supplies:()=>NART.supplies,tasbeeh:()=>NART.tasbeeh,duas:()=>NART.duas,meds:()=>NART.meds,money:()=>NART.money,settings:()=>AART.own,home:()=>EART.home,
  sup:()=>EART.sup,sups:()=>EART.sup,makkah:()=>NART.makkah,call:()=>EART.call,rep:()=>EART.rep,
- chat:()=>'M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z|M8 10.5h8|M8 13.5h5',
+ chat:()=>'M22 2L11 13|M22 2l-7 20-4-9-9-4 20-7z',
+  logout:()=>'M12 3v8|M6.3 6.5a8 8 0 1 0 11.4 0',
  a_grp:()=>NART.bus,
  q_call:()=>EART.call,q_brd:()=>AART.bell,q_rep:()=>EART.rep,q_cloud:()=>AART.bak,live:()=>NART.live,gather:()=>NART.gather,search:()=>NART.search,
  r_ih:()=>RART.ih,r_rk:()=>RART.rk,r_zm:()=>RART.zm,r_th:()=>RART.th};
@@ -6095,13 +6163,14 @@ document.addEventListener('click',e=>{if(e.target.closest('#qSens')){qiblaStart(
 
 /* =================== الرئيسية: كل الأيقونات في شاشة واحدة =================== */
 const SHORT={supplies:'مستلزماتي',prayer:'الصلاة',qibla:'القبلة',rawdah:'الروضة',hotels:'الفنادق',contacts:'المستشارون المنظمون',sups:'مشرفك',makkah:'مكة',steps:'المناسك',fatwa:'المفتي',bag:'الشنطة',clinic:'الصيدلية',meds:'أدويتي',docs:'مستنداتي',adhkar:'الأذكار',tasbeeh:'السبحة',duas:'دعواتي',madinah:'المدينة',tips:'نصائح',sched:'البرنامج',money:'العملة',settings:'الإعدادات'};
-const HORD=['fatwa','docs','sups','@chat','sched','hotels','supplies','adhkar','tasbeeh','duas','makkah','madinah','contacts','tips'];
+const HORD=['fatwa','docs','sups','@chat','sched','hotels','supplies','adhkar','tasbeeh','duas','makkah','madinah','contacts','tips','@logout'];
 /* أقسام لا تظهر في الرئيسية ولا في «الأقسام»: العملة والروضة محذوفتان، والشنطة/أدويتي/الصيدلية داخل «مستلزماتي» */
 /* القبلة صارت داخل «الصلاة»، والمناسك في الشريط السفلي فقط */
 const SUB_IDS=['bag','meds','clinic'],NAV_HIDE=['money','rawdah','qibla',...SUB_IDS],PARENT={qibla:['prayer','رجوع إلى الصلاة']};
 function navSecs(){return visSecs().filter(s=>!NAV_HIDE.includes(s.id))}
 const HQ={};
-HQ.chat=['غرفة الدردشة','شات جماعي للرحلة — بديل واتساب','#25D366'];
+HQ.chat=['غرفة الدردشة','شات جماعي وخاص — زي واتساب','#25D366'];
+HQ.logout=['تسجيل الخروج','خروج من حسابك','#B42318'];
 function renderHomeGrid(){const g=$('#tiles');if(!g)return;
  const vis=navSecs().filter(s=>!['home','prayer','steps','settings'].includes(s.id)&&(s.id!=='supplies'||supList().length));
  const ord=k=>{const i=HORD.indexOf(k);return i<0?90:i};
@@ -6121,7 +6190,7 @@ let fitT=null;const fitSoon=()=>{clearTimeout(fitT);fitT=setTimeout(fitCheck,120
 try{const ro=new ResizeObserver(fitSoon);['.hside','.atop','#liveReps'].forEach(q=>{const el=$(q);if(el)ro.observe(el)})}catch(_){}
 try{document.fonts.ready.then(fitSoon)}catch(_){}
 document.addEventListener('click',e=>{if(e.target.closest('[data-av],#lvChip,[data-go="home"]'))setTimeout(fitCheck,80)});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-hq]');if(!b)return;if(b.dataset.hq==='chat'){openChat();return}const t=$({sup:'#emSup',call:'#emCall',rep:'#emRep'}[b.dataset.hq]);if(t)t.click()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-hq]');if(!b)return;if(b.dataset.hq==='chat'){openChat();return}if(b.dataset.hq==='logout'){const lo=$('#logout');if(lo)lo.click();return}const t=$({sup:'#emSup',call:'#emCall',rep:'#emRep'}[b.dataset.hq]);if(t)t.click()});
 /* أسماء قصيرة لأيقونات لوحة المشرف */
 const ATS={pil:'المعتمرون',smart:'المساعد الذكي',grp:'الباصات',raw:'الروضة',trip:'البرنامج والمواعيد',meet:'نقطة التجمع',hot:'الفنادق',stf:'المشرفون',tip:'النصائح',fat:'الفتاوى',bak:'النسخ الاحتياطي',own:'إعدادات النظام',rep:'البلاغات'};
 
