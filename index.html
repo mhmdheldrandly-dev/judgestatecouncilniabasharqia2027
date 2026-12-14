@@ -207,8 +207,11 @@ body.adm .nmb>div{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .chatedit input{flex:1;min-width:120px;border:1px solid #ddd;border-radius:10px;padding:6px 8px;font:inherit}
 .chatedit .btn{min-height:32px;padding:0 10px}
 .edited{color:#888;font-weight:400}
-.chatback{display:inline-flex;align-items:center;gap:5px;border:0;background:#eef4f1;color:#0E5A4A;font:inherit;font-weight:800;font-size:.95rem;padding:8px 12px;border-radius:999px;cursor:pointer;flex:none}
-.chatback svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.chatback{display:inline-flex;align-items:center;gap:8px;min-height:38px;border:0;border-radius:12px;background:var(--g0,#0E5A4A);color:#fff;font:inherit;font-weight:700;font-size:.95rem;padding:0 14px;cursor:pointer;flex:none}
+.chatback svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.who-logout{border:0;background:#B42318;color:#fff;border-radius:50%;width:30px;height:30px;display:inline-grid;place-items:center;cursor:pointer;box-shadow:0 1px 4px #0003;flex:none;align-self:center}
+.who-logout svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.who-logout:active{transform:scale(.94)}
 .chatback:active{transform:scale(.96)}
 .whoavbtn{border:0;background:#fff;color:#0E5A4A;border-radius:50%;width:30px;height:30px;font-size:1rem;cursor:pointer;box-shadow:0 1px 4px #0003;flex:none;align-self:center}
 .avpick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
@@ -2378,9 +2381,10 @@ window.addEventListener('popstate',e=>{
 /* صورة المعتمر جنب اسمه: صورة الأدمن أولاً، ولو مفيش تبقى صورة الجواز/التأشيرة.
    المعتمر يقدر يختار بنفسه من زرار الكاميرا جنب صورته. */
 async function pilAvatarSrc(p){try{if(p.picChoice==='none')return '';if(p.picChoice==='doc')return await getPhoto(p.id)||'';if(p.pic)return p.pic;return await getPhoto(p.id)||''}catch(_){return ''}}
-async function whoAvatar(me){try{const who=document.getElementById('who');if(!who)return;who.querySelectorAll('.whoav,.whoavbtn').forEach(el=>el.remove());
+async function whoAvatar(me){try{const who=document.getElementById('who');if(!who)return;who.querySelectorAll('.whoav,.whoavbtn,.who-logout').forEach(el=>el.remove());
  const src=await pilAvatarSrc(me);if(src&&who){who.insertAdjacentHTML('afterbegin','<img src="'+src+'" alt="" class="whoav">')}
- if(who&&!who.querySelector('.whoavbtn')){who.insertAdjacentHTML('beforeend','<button class="whoavbtn" type="button" title="تغيير صورتي">📷</button>');who.querySelector('.whoavbtn').onclick=()=>openAvatarPicker(me)}}catch(_){}}
+ if(who&&!who.querySelector('.whoavbtn')){who.insertAdjacentHTML('beforeend','<button class="whoavbtn" type="button" title="تغيير صورتي">📷</button>');who.querySelector('.whoavbtn').onclick=()=>openAvatarPicker(me)}
+ if(who&&!who.querySelector('.who-logout')){who.insertAdjacentHTML('beforeend','<button class="who-logout" type="button" title="تسجيل الخروج" aria-label="تسجيل الخروج"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 6.5a8 8 0 1 0 11.4 0"/></svg></button>');who.querySelector('.who-logout').onclick=()=>{const lo=document.getElementById('logout');if(lo)lo.click()}}}catch(_){}}
 function openAvatarPicker(me){(async()=>{const doc=await getPhoto(me.id)||'';
  openM('<h2 style="font-size:1.3rem">📷 صورتك جنب اسمك</h2><p class="muted">اختار الصورة اللي تظهر جنب اسمك في اللوحة الرئيسية:</p><div class="avpick">'
  +(me.pic?'<button class="avopt" type="button" data-av="admin"><img src="'+me.pic+'" alt=""><b>صورة الأدمن</b><small>'+(me.picChoice==='doc'?'':'✓ المختارة حالياً')+'</small></button>':'<div class="avopt dis"><b>مفيش صورة من الأدمن</b><small>الأدمن لسه مرفعش صورة ليك</small></div>')
@@ -2844,7 +2848,7 @@ function chatPeople(){const me=chatWho(),out=[];try{(P||[]).forEach(p=>{if('p:'+
  try{(STAFF||[]).forEach(s=>{const n=s.name||'';if(n&&!out.some(x=>x.n===n))out.push({k:'s:'+n,n,r:'مشرف'})})}catch(_){}return out}
 const chatDmId=otherK=>{const me=chatWho();return 'dm:'+[me.k,otherK].sort().join('|')};
 const chatEmojis=['😀','😂','❤️','🙏','👍','👏','🕋','🕌','✈️','😍','😊','🌹','🤲','📿','🙌','💚','⭐','🎉','😅','🥰','👋','🙋','🕊️','📖','🤍','😢','🔥','💐'];
-function chatShell(){return `<div id="chatUI" class="chatui" role="dialog" aria-label="الدردشة"><div class="chathead"><button class="chatback" id="chatBack" type="button" style="display:none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg><span>رجوع</span></button><span style="font-size:1.5rem">💬</span><span><b id="chatTitle">الدردشة</b><small id="chatSub">غرفة جماعية + محادثات خاصة</small></span><button class="x" id="chatSound" type="button" title="صوت رسائل الشات">🔔</button><button class="x" id="chatX" type="button">✕</button></div><div id="chatBody" style="flex:1;display:flex;flex-direction:column;overflow:hidden"></div></div>`}
+function chatShell(){return `<div id="chatUI" class="chatui" role="dialog" aria-label="الدردشة"><div class="chathead"><button class="chatback" id="chatBack" type="button" style="display:none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>رجوع</span></button><span style="font-size:1.5rem">💬</span><span><b id="chatTitle">الدردشة</b><small id="chatSub">غرفة جماعية + محادثات خاصة</small></span><button class="x" id="chatSound" type="button" title="صوت رسائل الشات">🔔</button><button class="x" id="chatX" type="button">✕</button></div><div id="chatBody" style="flex:1;display:flex;flex-direction:column;overflow:hidden"></div></div>`}
 function chatRoomsHTML(){const q=(CHAT.query||'').trim(),people=chatPeople().filter(p=>!q||p.n.includes(q)||(p.r||'').includes(q));
  return `<div class="chatsearch"><input id="chatSearch" type="search" placeholder="🔍 ابحث باسم أي معتمر أو مشرف…" value="${esc(CHAT.query)}"></div>
  <div class="chatmsgs" id="chatRoomsList">
@@ -5870,9 +5874,9 @@ const ARTK={
  prayer:()=>ART.prayer,rawdah:()=>ART.rawdah,hotels:()=>ART.hotels,contacts:()=>ART.contacts,steps:()=>ART.steps,fatwa:()=>ART.fatwa,bag:()=>ART.bag,clinic:()=>ART.clinic,docs:()=>ART.docs,adhkar:()=>ART.adhkar,madinah:()=>NART.madinah,tips:()=>ART.tips,sched:()=>ART.sched,
  qibla:()=>NART.qibla,cert:()=>NART.cert,supplies:()=>NART.supplies,tasbeeh:()=>NART.tasbeeh,duas:()=>NART.duas,meds:()=>NART.meds,money:()=>NART.money,settings:()=>AART.own,home:()=>EART.home,
  sup:()=>EART.sup,sups:()=>EART.sup,makkah:()=>NART.makkah,call:()=>EART.call,rep:()=>EART.rep,
- chat:()=>'M21 11.5a8.5 8.5 0 0 1-12.2 7.6L3 21l1.9-5.8A8.5 8.5 0 1 1 21 11.5z|M16.5 7.8L10 12.3|M16.5 7.8l-2.3 6.7L10 12.3|M16.5 7.8L7.2 10.4 10 12.3',
-  a_chat:()=>'M21 11.5a8.5 8.5 0 0 1-12.2 7.6L3 21l1.9-5.8A8.5 8.5 0 1 1 21 11.5z|M16.5 7.8L10 12.3|M16.5 7.8l-2.3 6.7L10 12.3|M16.5 7.8L7.2 10.4 10 12.3',
-  logout:()=>'M12 3v8|M6.3 6.5a8 8 0 1 0 11.4 0',
+ chat:()=>ngI('chat'),
+  a_chat:()=>ngI('chat'),
+ 
  a_grp:()=>NART.bus,
  q_call:()=>EART.call,q_brd:()=>AART.bell,q_rep:()=>EART.rep,q_cloud:()=>AART.bak,live:()=>NART.live,gather:()=>NART.gather,search:()=>NART.search,
  r_ih:()=>RART.ih,r_rk:()=>RART.rk,r_zm:()=>RART.zm,r_th:()=>RART.th};
@@ -5888,6 +5892,7 @@ const APP_BUILD='2026.12.11-1922';
 
 /* ---------- أيقونات إضافية بنفس أسلوب الخط الرفيع ---------- */
 Object.assign(NG,{
+ chat:'M21 11.5a8.5 8.5 0 0 1-12.2 7.6L3 21l1.9-5.8A8.5 8.5 0 1 1 21 11.5z|M16.5 7.8L10 12.3|M16.5 7.8l-2.3 6.7L10 12.3|M16.5 7.8L7.2 10.4 10 12.3',
  pill:'M4.5 12.5l8 -8a4.94 4.94 0 0 1 7 7l-8 8a4.94 4.94 0 0 1 -7 -7|M8.5 8.5l7 7',
  coins:'M7 9m0 2a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2z|M14 14m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0|M17 9v-2a2 2 0 0 0 -2 -2h-10a2 2 0 0 0 -2 2v6a2 2 0 0 0 2 2h2',
  heart:'M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572',
@@ -6194,14 +6199,14 @@ document.addEventListener('click',e=>{if(e.target.closest('#qSens')){qiblaStart(
 
 /* =================== الرئيسية: كل الأيقونات في شاشة واحدة =================== */
 const SHORT={supplies:'مستلزماتي',prayer:'الصلاة',qibla:'القبلة',rawdah:'الروضة',hotels:'الفنادق',contacts:'المستشارون المنظمون',sups:'مشرفك',makkah:'مكة',steps:'المناسك',fatwa:'المفتي',bag:'الشنطة',clinic:'الصيدلية',meds:'أدويتي',docs:'مستنداتي',adhkar:'الأذكار',tasbeeh:'السبحة',duas:'دعواتي',madinah:'المدينة',tips:'نصائح',sched:'البرنامج',money:'العملة',settings:'الإعدادات'};
-const HORD=['fatwa','docs','sups','@chat','sched','hotels','supplies','adhkar','tasbeeh','duas','makkah','madinah','contacts','tips','@logout'];
+const HORD=['fatwa','docs','sups','@chat','sched','hotels','supplies','adhkar','tasbeeh','duas','makkah','madinah','contacts','tips'];
 /* أقسام لا تظهر في الرئيسية ولا في «الأقسام»: العملة والروضة محذوفتان، والشنطة/أدويتي/الصيدلية داخل «مستلزماتي» */
 /* القبلة صارت داخل «الصلاة»، والمناسك في الشريط السفلي فقط */
 const SUB_IDS=['bag','meds','clinic'],NAV_HIDE=['money','rawdah','qibla',...SUB_IDS],PARENT={qibla:['prayer','رجوع إلى الصلاة']};
 function navSecs(){return visSecs().filter(s=>!NAV_HIDE.includes(s.id))}
 const HQ={};
 HQ.chat=['غرفة الدردشة','شات جماعي وخاص — زي واتساب','#25D366'];
-HQ.logout=['تسجيل الخروج','خروج من حسابك','#B42318'];
+
 function renderHomeGrid(){const g=$('#tiles');if(!g)return;
  const vis=navSecs().filter(s=>!['home','prayer','steps','settings'].includes(s.id)&&(s.id!=='supplies'||supList().length));
  const ord=k=>{const i=HORD.indexOf(k);return i<0?90:i};
@@ -6221,7 +6226,7 @@ let fitT=null;const fitSoon=()=>{clearTimeout(fitT);fitT=setTimeout(fitCheck,120
 try{const ro=new ResizeObserver(fitSoon);['.hside','.atop','#liveReps'].forEach(q=>{const el=$(q);if(el)ro.observe(el)})}catch(_){}
 try{document.fonts.ready.then(fitSoon)}catch(_){}
 document.addEventListener('click',e=>{if(e.target.closest('[data-av],#lvChip,[data-go="home"]'))setTimeout(fitCheck,80)});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-hq]');if(!b)return;if(b.dataset.hq==='chat'){openChat();return}if(b.dataset.hq==='logout'){const lo=$('#logout');if(lo)lo.click();return}const t=$({sup:'#emSup',call:'#emCall',rep:'#emRep'}[b.dataset.hq]);if(t)t.click()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-hq]');if(!b)return;if(b.dataset.hq==='chat'){openChat();return}const t=$({sup:'#emSup',call:'#emCall',rep:'#emRep'}[b.dataset.hq]);if(t)t.click()});
 /* أسماء قصيرة لأيقونات لوحة المشرف */
 const ATS={pil:'المعتمرون',smart:'المساعد الذكي',grp:'الباصات',raw:'الروضة',trip:'البرنامج والمواعيد',meet:'نقطة التجمع',hot:'الفنادق',stf:'المشرفون',tip:'النصائح',fat:'الفتاوى',bak:'النسخ الاحتياطي',own:'إعدادات النظام',rep:'البلاغات'};
 
