@@ -2911,7 +2911,7 @@ function openChat(){if($('#chatUI'))$('#chatUI').remove();
  const snd=$('#chatSound');if(snd){snd.textContent=store.get('chat_sound',1)?'🔔':'🔕';snd.onclick=()=>{const v=store.get('chat_sound',1)?0:1;store.set('chat_sound',v);snd.textContent=v?'🔔':'🔕';if(v)chatChime()}}
  CHAT.open=1;CHAT.room='grp';CHAT.roomName='غرفة الرحلة الجماعية';chatShowRooms();
  $('#chatX').onclick=closeChat;$('#chatBack').onclick=()=>{CHAT.editId=null;chatShowRooms()};
- CHAT.timer=setInterval(()=>{if(CHAT.open&&CHAT.view==='room')chatLoad()},4000)}
+ CHAT.timer=setInterval(()=>{if(CHAT.open&&CHAT.view==='room'&&!document.hidden)chatLoad()},10000)}
 function closeChat(){CHAT.open=0;clearInterval(CHAT.timer);CHAT.timer=null;const el=$('#chatUI');if(el)el.remove()}
 document.addEventListener('click',e=>{
  const roomBtn=e.target.closest('[data-chatroom]');if(roomBtn){CHAT.room=roomBtn.dataset.chatroom;CHAT.roomName=roomBtn.dataset.chatname||'غرفة الرحلة الجماعية';CHAT.editId=null;chatShowRoom();chatLoad();return}
@@ -2957,8 +2957,11 @@ function vcWho(peerId,meta){const b=vcBase(peerId),me=vcMe();if(!me||!b.startsWi
 /* ---- الاتصال بخدمة المكالمات (يبقى متصلاً ما دام البرنامج مفتوحاً) ---- */
 async function vcBoot(){const me=vcMe();if(!me){rtcStop();return}if(!window.RTCPeerConnection||!navigator.mediaDevices)return;
  try{vcLinkStaff()}catch(_){}vcBadge();
- const want=vcPid(me.kind,me.x);if(RTC.peer&&!RTC.peer.destroyed&&RTC.base===want)return;rtcStop();RTC.base=want;
- try{await loadScript(PEERJS)}catch(_){RTC.st='err';return}if(RTC.base!==want||!window.Peer)return;rtcOpen(want,0)}
+ const want=vcPid(me.kind,me.x);if(RTC.peer&&!RTC.peer.destroyed&&RTC.base===want)return;rtcStop();RTC.base=want;RTC.st='deferred';vcBadge();
+ /* PeerJS لا يُحمَّل عند فتح البرنامج — يُحمَّل فقط عند أول فحص أو مكالمة، حتى لا يهنّج الفتح لو سيرفره بطيء */} 
+async function vcEnsurePeer(){const me=vcMe();if(!me)return false;const want=vcPid(me.kind,me.x);
+ if(RTC.peer&&!RTC.peer.destroyed&&RTC.base===want)return RTC.st==='on';
+ RTC.base=want;try{await loadScript(PEERJS)}catch(_){RTC.st='err';return false}if(RTC.base!==want||!window.Peer)return false;rtcOpen(want,0);return true}
 function rtcOpen(base,n){if(RTC.base!==base||n>6||(RTC.peer&&!RTC.peer.destroyed))return;const pr=new Peer(n>=3?base+'x2':base,{debug:0,config:{iceServers:VC_ICE}});RTC.peer=pr;RTC.st='wait';RTC.id='';
  pr.on('open',i=>{if(RTC.peer!==pr)return;RTC.id=i;RTC.st='on';vcBadge()});
  pr.on('connection',vcOnConn);pr.on('call',vcOnMedia);
@@ -2970,7 +2973,7 @@ function rtcOpen(base,n){if(RTC.base!==base||n>6||(RTC.peer&&!RTC.peer.destroyed
   if(t==='unavailable-id'){try{pr.destroy()}catch(_){}setTimeout(()=>rtcOpen(base,n+1),n<2?3000:200);return}
   if(['network','server-error','socket-error','socket-closed','disconnected'].includes(t)){RTC.st='wait';vcBadge();setTimeout(()=>{if(RTC.peer!==pr)return;if(pr.destroyed)rtcOpen(base,0);else if(pr.disconnected)try{pr.reconnect()}catch(_){}},5000)}})}
 function rtcStop(){if(RTC.cur)vcHang();try{RTC.peer&&RTC.peer.destroy()}catch(_){}RTC.peer=null;RTC.base='';RTC.id='';RTC.st='off';vcBadge()}
-const vcRevive=()=>{const pr=RTC.peer;if(!session)return;if(!pr||pr.destroyed)vcBoot();else if(pr.disconnected)try{pr.reconnect()}catch(_){}};
+const vcRevive=()=>{const pr=RTC.peer;if(!session)return;if(!pr||pr.destroyed){if(RTC.st!=='deferred')vcBoot()}else if(pr.disconnected)try{pr.reconnect()}catch(_){}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)vcRevive()});window.addEventListener('online',vcRevive);
 window.addEventListener('pagehide',()=>{if(RTC.cur)vcHang()});
 /* ===== وضع الاستقبال الدائم للمكالمات =====
@@ -2982,11 +2985,10 @@ let vcWake=null;
 async function vcWakeLock(){try{if('wakeLock' in navigator&&!document.hidden){vcWake=await navigator.wakeLock.request('screen');vcWake.addEventListener('release',()=>{vcWake=null})}}catch(_){}}
 async function vcKeepAlive(){try{if('Notification' in window&&Notification.permission==='default'){await Notification.requestPermission()}}catch(_){}vcWakeLock();try{vcRevive()}catch(_){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){vcWakeLock();vcKeepAlive()}});
-setInterval(()=>{if(session&&!document.hidden){try{vcRevive()}catch(_){}}},25000);
-setInterval(()=>{if(session&&document.hidden){try{vcRevive()}catch(_){}}},60000);
+setInterval(()=>{if(session&&!document.hidden&&RTC.st!=='on'&&RTC.st!=='deferred'){try{vcRevive()}catch(_){}}},45000);
 const _vcBootOrig=vcBoot;vcBoot=function(){const r=_vcBootOrig.apply(this,arguments);try{vcKeepAlive()}catch(_){}return r};
 
-const vcWaitOn=async(ms=8000)=>{const t0=Date.now();if(!RTC.peer)vcBoot();while(RTC.st!=='on'&&Date.now()-t0<ms)await new Promise(r=>setTimeout(r,250));return RTC.st==='on'};
+const vcWaitOn=async(ms=8000)=>{const t0=Date.now();if(!RTC.peer||RTC.st==='deferred')await vcEnsurePeer();while(RTC.st!=='on'&&Date.now()-t0<ms)await new Promise(r=>setTimeout(r,250));return RTC.st==='on'};
 /* قناة تحكّم مع الطرف الآخر (رنين/رد/رفض/إنهاء) — تعرف فوراً إن كان غير متصل.
    خادم الإشارة المجاني لا يردّ على محاولة ثانية لنفس الرقم غير المتصل خلال ثوانٍ قليلة من الأولى، فنترك بينهما 4.5 ثانية */
 async function vcConnect(pid,meta,ms=9000){const g=RTC.gone.get(pid),w=g?4500-(Date.now()-g):0;if(w>0)await new Promise(r=>setTimeout(r,w));
@@ -2996,12 +2998,11 @@ async function vcConnect(pid,meta,ms=9000){const g=RTC.gone.get(pid),w=g?4500-(D
  RTC.pend.set(pid,()=>{try{c.close()}catch(_){}fin({err:'away'})});
  c.on('open',()=>fin({c}));c.on('error',()=>fin({err:'fail'}));tm=setTimeout(()=>{try{c.close()}catch(_){}fin({err:'timeout'})},ms)})}
 /* هل هو متصل الآن؟ (يُجرّب جهازه الأول ثم الثاني إن وُجد) */
-async function vcProbe(pid){if(!(await vcWaitOn(7000)))return {unk:1,myOff:1};
- let sawNonAway=false;
- for(const id of [pid,pid+'x2']){RTC.gone.delete(id);const r=await vcConnect(id,{t:'probe'},id===pid?7000:6000);
-  if(r.c){const ans=await new Promise(ok=>{let done=false;const fin=v=>{if(done)return;done=true;ok(v)};try{r.c.on('data',d=>fin(d))}catch(_){}setTimeout(()=>fin(null),3000)});try{r.c.close()}catch(_){}return {on:1,busy:!!(ans&&ans.busy)}}
-  if(r.err!=='away')sawNonAway=true}
- return sawNonAway?{unk:1}:{on:0}}
+async function vcProbe(pid){if(!(await vcWaitOn(7000)))return {unk:1};
+ for(const id of [pid,pid+'x2']){const r=await vcConnect(id,{t:'probe'},id===pid?7000:5000);
+  if(r.c){const ans=await new Promise(ok=>{r.c.on('data',d=>ok(d));setTimeout(()=>ok(null),2500)});try{r.c.close()}catch(_){}return {on:1,busy:!!(ans&&ans.busy)}}
+  if(r.err!=='away')return {unk:1}}
+ return {on:0}}
 
 /* ---- بدء مكالمة ---- */
 /* ===== اتصال صوتي مباشر فقط — من غير مضيف ولا أسئلة ولا اسم ولا إعدادات =====
@@ -3026,7 +3027,7 @@ async function vcCallLegacy(t,isVideo){if(!t||RTC.cur||!vcAllowed(t))return;unlo
  try{cur.local=await navigator.mediaDevices.getUserMedia(cur.video?VC_VID:VC_AUD)}catch(e){if(RTC.cur===cur)vcEnd('mic');return}
  if(RTC.cur!==cur)return vcStopLocal(cur);
  const me=vcMe(),meta={t:'call',cid:cur.cid,video:cur.video};if(me.kind==='a')meta.n=(acctOf(me.x)||{}).name||'';
- for(const id of [t.pid,t.pid+'x2',t.pid]){if(RTC.cur!==cur)return;if(cur._tried&&cur._tried.has(id))continue;(cur._tried=cur._tried||new Set()).add(id);RTC.gone.delete(id);const r=await vcConnect(id,meta,8000);if(r.c){cur.conn=r.c;cur.rid=id;break}if(r.err!=='away')cur.err=r.err;else cur.err='away';await new Promise(r2=>setTimeout(r2,600))}
+ for(const id of [t.pid,t.pid+'x2']){if(RTC.cur!==cur)return;const r=await vcConnect(id,meta,id===t.pid?9000:6000);if(r.c){cur.conn=r.c;cur.rid=id;break}if(r.err!=='away'){cur.err=r.err;break}}
  if(RTC.cur!==cur){try{cur.conn&&cur.conn.close()}catch(_){}return}
  if(!cur.conn)return vcEnd(!cur.err?'away':cur.err==='timeout'?'noreach':'neterr');
  cur.st='ring';vcUI();vcBackStart();
@@ -3053,7 +3054,7 @@ function vcMedia(cur,mc){cur.mc=mc;
 
 /* ---- مكالمة واردة ---- */
 function vcOnConn(c){const m=c.metadata||{};  if(m.t==='jitsi'){try{c.close()}catch(_){}return} /* نظام المضيف اتلغى */
- if(m.t==='probe'){const ans=()=>{try{c.send({t:'here',busy:!!RTC.cur})}catch(_){}setTimeout(()=>{try{c.close()}catch(_){}},1500)};if(c.open)ans();else c.on('open',ans);return}
+ if(m.t==='probe'){c.on('open',()=>{try{c.send({t:'here',busy:!!RTC.cur})}catch(_){}setTimeout(()=>{try{c.close()}catch(_){}},1500)});return}
  if(m.t!=='call'){try{c.close()}catch(_){}return}
  const from=vcWho(c.peer,m);
  c.on('open',()=>{const bye=t=>{try{c.send({t})}catch(_){}setTimeout(()=>{try{c.close()}catch(_){}},800)};
@@ -3127,10 +3128,8 @@ function vcRowHTML(p){const t=vcTargetOf(p),me=vcMe();
  return `<div class="vcrow"><button class="btn p vcgo" type="button" id="vcGo">${I(IC.phone)} اتصال صوتي مجاني عبر البرنامج</button><p class="vcpr" id="vcPr"><span class="dot"></span>جارٍ التحقق هل هو متصل الآن…</p></div>`}
 async function vcWireRow(p){const b=$('#vcGo');if(!b)return;const t=vcTargetOf(p);b.onclick=()=>{closeM();vcCall(t)};
  const r=await vcProbe(t.pid),e=$('#vcPr');if(!e||$('#vcGo')!==b)return;
- if(r.myOff){e.innerHTML='<span class="dot off"></span>جهازك أنت مش متصل بخدمة المكالمات الآن — <button type="button" class="btn" id="vcRetry" style="min-height:30px">إعادة الاتصال</button>';const rb=$('#vcRetry');if(rb)rb.onclick=()=>{try{rtcStop()}catch(_){}vcBoot();e.textContent='جارٍ إعادة الاتصال…';setTimeout(()=>vcWireRow(p),4000)};return}
  e.innerHTML=r.on?(r.busy?'<span class="dot bz"></span>متصل الآن لكنه في مكالمة أخرى':'<span class="dot on"></span>متصل الآن — سيرنّ عنده فوراً')
-  :r.unk?'<span class="dot"></span>تعذّر التحقق الآن — دوس «اتصال صوتي مجاني» وهيحاول على الرقمين، أو دوس <button type="button" class="btn" id="vcRetry2" style="min-height:30px">إعادة الفحص</button>':'<span class="dot off"></span>غير متصل بالبرنامج الآن — يرنّ عنده فقط والبرنامج مفتوح على جهازه — <button type="button" class="btn" id="vcRetry2" style="min-height:30px">إعادة الفحص</button>';
- const rb2=$('#vcRetry2');if(rb2)rb2.onclick=()=>{e.textContent='جارٍ إعادة الفحص…';vcWireRow(p)}}
+  :r.unk?'<span class="dot"></span>تعذّر التحقق الآن — جرّب الاتصال مباشرة':'<span class="dot off"></span>غير متصل بالبرنامج الآن — يرنّ عنده فقط والبرنامج مفتوح على جهازه'}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-vcp]');if(!b)return;const p=P.find(x=>x.id===b.dataset.vcp);if(p)vcCall(vcOfP(p))});
 /* ربط المستشارين والمشرفين بحسابات الدخول تلقائياً بالاسم (على جهاز المسؤول الرئيسي) — ويمكن تعديله من محرّر المشرفين */
 function vcLinkStaff(){if(!isOwner())return;const nn=s=>arNk(String(s||'').split('—')[0]).replace(/^\s*(ا\.|د\.|م\.|المستشار|الدكتور|الاستاذ)\s*/,'').replace(/[^ء-يa-z0-9 ]/gi,'').replace(/\s+/g,' ').trim();
@@ -5307,7 +5306,7 @@ $('#fSugg').addEventListener('click',e=>{const b=e.target.closest('button');if(b
 $('#fClr').onclick=()=>{$('#fq').value='';$('#fOut').innerHTML='';fCtx=''};
 $('#fCount').textContent=FAT.length+' فتوى';
 const renderAll=()=>{const q=nAr($('#fFilter').value.trim());$('#fAll').innerHTML=FAT.filter(f=>!q||nAr(f.t+' '+f.k).includes(q)).map(fCard).join('')||'<p class="muted">لا نتائج.</p>'};
-$('#fFilter').oninput=renderAll;renderAll();
+$('#fFilter').oninput=(()=>{let tm;return()=>{clearTimeout(tm);tm=setTimeout(renderAll,250)}})();renderAll();
 $('#fWc').textContent=FAT.filter(f=>f.w).length;
 $('#fWomen').onclick=()=>{const L=$('#fWList');if(L.innerHTML){L.innerHTML='';return}L.innerHTML=`<p class="muted" style="margin:10px 0">مرتبة بدءًا بدار الإفتاء المصرية:</p>`+FAT.filter(f=>f.w).sort((a,b)=>(a.src?1:0)-(b.src?1:0)).map(fCard).join('')};
 /* ---------- المفتي الذكي: محرك فهم وإجابة يعمل داخل التطبيق (بلا إنترنت ولا أي خدمة خارجية) ----------
