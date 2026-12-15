@@ -2996,11 +2996,12 @@ async function vcConnect(pid,meta,ms=9000){const g=RTC.gone.get(pid),w=g?4500-(D
  RTC.pend.set(pid,()=>{try{c.close()}catch(_){}fin({err:'away'})});
  c.on('open',()=>fin({c}));c.on('error',()=>fin({err:'fail'}));tm=setTimeout(()=>{try{c.close()}catch(_){}fin({err:'timeout'})},ms)})}
 /* هل هو متصل الآن؟ (يُجرّب جهازه الأول ثم الثاني إن وُجد) */
-async function vcProbe(pid){if(!(await vcWaitOn(7000)))return {unk:1};
- for(const id of [pid,pid+'x2']){const r=await vcConnect(id,{t:'probe'},id===pid?7000:5000);
-  if(r.c){const ans=await new Promise(ok=>{r.c.on('data',d=>ok(d));setTimeout(()=>ok(null),2500)});try{r.c.close()}catch(_){}return {on:1,busy:!!(ans&&ans.busy)}}
-  if(r.err!=='away')return {unk:1}}
- return {on:0}}
+async function vcProbe(pid){if(!(await vcWaitOn(7000)))return {unk:1,myOff:1};
+ let sawNonAway=false;
+ for(const id of [pid,pid+'x2']){RTC.gone.delete(id);const r=await vcConnect(id,{t:'probe'},id===pid?7000:6000);
+  if(r.c){const ans=await new Promise(ok=>{let done=false;const fin=v=>{if(done)return;done=true;ok(v)};try{r.c.on('data',d=>fin(d))}catch(_){}setTimeout(()=>fin(null),3000)});try{r.c.close()}catch(_){}return {on:1,busy:!!(ans&&ans.busy)}}
+  if(r.err!=='away')sawNonAway=true}
+ return sawNonAway?{unk:1}:{on:0}}
 
 /* ---- بدء مكالمة ---- */
 /* ===== اتصال صوتي مباشر فقط — من غير مضيف ولا أسئلة ولا اسم ولا إعدادات =====
@@ -3025,7 +3026,7 @@ async function vcCallLegacy(t,isVideo){if(!t||RTC.cur||!vcAllowed(t))return;unlo
  try{cur.local=await navigator.mediaDevices.getUserMedia(cur.video?VC_VID:VC_AUD)}catch(e){if(RTC.cur===cur)vcEnd('mic');return}
  if(RTC.cur!==cur)return vcStopLocal(cur);
  const me=vcMe(),meta={t:'call',cid:cur.cid,video:cur.video};if(me.kind==='a')meta.n=(acctOf(me.x)||{}).name||'';
- for(const id of [t.pid,t.pid+'x2']){if(RTC.cur!==cur)return;const r=await vcConnect(id,meta,id===t.pid?9000:6000);if(r.c){cur.conn=r.c;cur.rid=id;break}if(r.err!=='away'){cur.err=r.err;break}}
+ for(const id of [t.pid,t.pid+'x2',t.pid]){if(RTC.cur!==cur)return;if(cur._tried&&cur._tried.has(id))continue;(cur._tried=cur._tried||new Set()).add(id);RTC.gone.delete(id);const r=await vcConnect(id,meta,8000);if(r.c){cur.conn=r.c;cur.rid=id;break}if(r.err!=='away')cur.err=r.err;else cur.err='away';await new Promise(r2=>setTimeout(r2,600))}
  if(RTC.cur!==cur){try{cur.conn&&cur.conn.close()}catch(_){}return}
  if(!cur.conn)return vcEnd(!cur.err?'away':cur.err==='timeout'?'noreach':'neterr');
  cur.st='ring';vcUI();vcBackStart();
@@ -3052,7 +3053,7 @@ function vcMedia(cur,mc){cur.mc=mc;
 
 /* ---- مكالمة واردة ---- */
 function vcOnConn(c){const m=c.metadata||{};  if(m.t==='jitsi'){try{c.close()}catch(_){}return} /* نظام المضيف اتلغى */
- if(m.t==='probe'){c.on('open',()=>{try{c.send({t:'here',busy:!!RTC.cur})}catch(_){}setTimeout(()=>{try{c.close()}catch(_){}},1500)});return}
+ if(m.t==='probe'){const ans=()=>{try{c.send({t:'here',busy:!!RTC.cur})}catch(_){}setTimeout(()=>{try{c.close()}catch(_){}},1500)};if(c.open)ans();else c.on('open',ans);return}
  if(m.t!=='call'){try{c.close()}catch(_){}return}
  const from=vcWho(c.peer,m);
  c.on('open',()=>{const bye=t=>{try{c.send({t})}catch(_){}setTimeout(()=>{try{c.close()}catch(_){}},800)};
@@ -3126,8 +3127,10 @@ function vcRowHTML(p){const t=vcTargetOf(p),me=vcMe();
  return `<div class="vcrow"><button class="btn p vcgo" type="button" id="vcGo">${I(IC.phone)} اتصال صوتي مجاني عبر البرنامج</button><p class="vcpr" id="vcPr"><span class="dot"></span>جارٍ التحقق هل هو متصل الآن…</p></div>`}
 async function vcWireRow(p){const b=$('#vcGo');if(!b)return;const t=vcTargetOf(p);b.onclick=()=>{closeM();vcCall(t)};
  const r=await vcProbe(t.pid),e=$('#vcPr');if(!e||$('#vcGo')!==b)return;
+ if(r.myOff){e.innerHTML='<span class="dot off"></span>جهازك أنت مش متصل بخدمة المكالمات الآن — <button type="button" class="btn" id="vcRetry" style="min-height:30px">إعادة الاتصال</button>';const rb=$('#vcRetry');if(rb)rb.onclick=()=>{try{rtcStop()}catch(_){}vcBoot();e.textContent='جارٍ إعادة الاتصال…';setTimeout(()=>vcWireRow(p),4000)};return}
  e.innerHTML=r.on?(r.busy?'<span class="dot bz"></span>متصل الآن لكنه في مكالمة أخرى':'<span class="dot on"></span>متصل الآن — سيرنّ عنده فوراً')
-  :r.unk?'<span class="dot"></span>تعذّر التحقق الآن — جرّب الاتصال مباشرة':'<span class="dot off"></span>غير متصل بالبرنامج الآن — يرنّ عنده فقط والبرنامج مفتوح على جهازه'}
+  :r.unk?'<span class="dot"></span>تعذّر التحقق الآن — دوس «اتصال صوتي مجاني» وهيحاول على الرقمين، أو دوس <button type="button" class="btn" id="vcRetry2" style="min-height:30px">إعادة الفحص</button>':'<span class="dot off"></span>غير متصل بالبرنامج الآن — يرنّ عنده فقط والبرنامج مفتوح على جهازه — <button type="button" class="btn" id="vcRetry2" style="min-height:30px">إعادة الفحص</button>';
+ const rb2=$('#vcRetry2');if(rb2)rb2.onclick=()=>{e.textContent='جارٍ إعادة الفحص…';vcWireRow(p)}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-vcp]');if(!b)return;const p=P.find(x=>x.id===b.dataset.vcp);if(p)vcCall(vcOfP(p))});
 /* ربط المستشارين والمشرفين بحسابات الدخول تلقائياً بالاسم (على جهاز المسؤول الرئيسي) — ويمكن تعديله من محرّر المشرفين */
 function vcLinkStaff(){if(!isOwner())return;const nn=s=>arNk(String(s||'').split('—')[0]).replace(/^\s*(ا\.|د\.|م\.|المستشار|الدكتور|الاستاذ)\s*/,'').replace(/[^ء-يa-z0-9 ]/gi,'').replace(/\s+/g,' ').trim();
@@ -3260,7 +3263,7 @@ async function renderDocs(me){
  const xks=((await IDB.keys())||[]).filter(k=>String(k).startsWith(me.id+':x:'));for(const k of xks)imgs[k]=await IDB.get(k);
  {const need=coreNeed(),ok=need.every(k=>imgs[k]),g=me.gno?grpOf(me):null;const box=$('#docHead');if(box)box.innerHTML=`<div class="dhead${ok?' ok':''}">${myPh?`<img src="${safeImg(myPh)}" alt="الصورة الشخصية">`:`<span class="av">${esc(initials(me.name))}</span>`}<div class="dh1"><b>${esc(me.name)}</b>${me.gno?`<span class="gtag" style="--c:${safeColor(g?g.c:'#1f6f50')}">${esc(g&&g.n||'باص '+me.gno)}</span>${me.seq?`<span class="dseq">رقمك في كشف الباص: <b>${esc(me.seq)}</b></span>`:''}`:grpTag(me)}
   <div class="dcs">${CORE.map(k=>`<span class="dchip${imgs[k]?' on':''}">${imgs[k]?'✓ ':''}${DT_SH[k]}</span>`).join('')}</div></div><span class="okm" title="${ok?'مستنداتك الأساسية مكتملة':'بعض المستندات لم تُرفع بعد'}">${ok?'✓':''}</span></div>`}
- $('#docList').innerHTML=D.map(d=>`<article class="doc"><div class="face ${d.cls}"${imgs[d.k]?' style="min-height:260px;background:#fff"':''}><h3>${d.t}</h3>${imgs[d.k]?'':d.h}${imgs[d.k]?`<img loading="lazy" decoding="async" src="${safeImg(imgs[d.k])}" alt="${d.t}" data-zd="${d.k}" style="cursor:zoom-in;object-fit:contain">`:''}</div><div class="ft"><label class="btn">${I(IC.up)} ${imgs[d.k]?'تغيير الصورة':'رفع صورة أو PDF'}<input type="file" accept="image/*,.jpg,.jpeg,.heic,.heif,application/pdf" data-up="${d.k}" hidden></label>${imgs[d.k]?`<button class="btn" data-zd="${d.k}">تكبير</button><button class="btn d" data-rm="${d.k}">إزالة</button>`:''}</div></article>`).join('')+xks.map((k,i)=>`<article class="doc"><div class="face" style="min-height:220px;background:#fff"><h3>مستند إضافي ${i+1}</h3><img src="${safeImg(imgs[k])}" alt="مستند إضافي" data-zd="${esc(k)}" style="cursor:zoom-in;object-fit:contain"></div><div class="ft"><button class="btn" data-zd="${esc(k)}">تكبير</button></div></article>`).join('')+'<p class="sample">الصور التي يرفعها المشرف أو ترفعها بنفسك محفوظة على هذا الجهاز.</p>';
+ $('#docList').innerHTML=D.map(d=>`<article class="doc"><div class="face ${d.cls}"${imgs[d.k]?' style="min-height:260px;background:#fff"':''}><h3>${d.t}</h3>${imgs[d.k]?'':d.h}${imgs[d.k]?`<img src="${safeImg(imgs[d.k])}" alt="${d.t}" data-zd="${d.k}" style="cursor:zoom-in;object-fit:contain">`:''}</div><div class="ft"><label class="btn">${I(IC.up)} ${imgs[d.k]?'تغيير الصورة':'رفع صورة أو PDF'}<input type="file" accept="image/*,.jpg,.jpeg,.heic,.heif,application/pdf" data-up="${d.k}" hidden></label>${imgs[d.k]?`<button class="btn" data-zd="${d.k}">تكبير</button><button class="btn d" data-rm="${d.k}">إزالة</button>`:''}</div></article>`).join('')+xks.map((k,i)=>`<article class="doc"><div class="face" style="min-height:220px;background:#fff"><h3>مستند إضافي ${i+1}</h3><img src="${safeImg(imgs[k])}" alt="مستند إضافي" data-zd="${esc(k)}" style="cursor:zoom-in;object-fit:contain"></div><div class="ft"><button class="btn" data-zd="${esc(k)}">تكبير</button></div></article>`).join('')+'<p class="sample">الصور التي يرفعها المشرف أو ترفعها بنفسك محفوظة على هذا الجهاز.</p>';
  $$('[data-up]').forEach(inp=>inp.onchange=async()=>{const f=inp.files[0];if(!f)return;inp.parentElement.firstChild.textContent='';try{await IDB.set(me.id+':'+inp.dataset.up,await anyToImg(f))}catch(_){}renderDocs(me);if(inp.dataset.up==='permit')renderRawdah(me)});
  $$('[data-zd]').forEach(b=>b.onclick=()=>openM(`<img src="${safeImg(imgs[b.dataset.zd])}" style="width:100%;border-radius:12px;background:#fff" alt="${DOCT[b.dataset.zd]}">`));
  $$('[data-rm]').forEach(b=>b.onclick=async()=>{await IDB.del(me.id+':'+b.dataset.rm);const o=store.get('docimg_'+me.id,{});delete o[b.dataset.rm];store.set('docimg_'+me.id,o);renderDocs(me);if(b.dataset.rm==='permit')renderRawdah(me)})}
@@ -3605,7 +3608,7 @@ function listEditor({title,key,arr,fields,blank,onSave,note='',after}){const dra
 function aHot(){listEditor({title:'الفنادق',key:'cfg_hotels',arr:HOTELS,blank:{id:'h'+Date.now(),city:'',name:'',en:'',stars:'',addr:'',gate:'',dist:'',lat:'',lng:'',phone:'',stay:'',meal:'',cin:'',cout:'',wifi:'',desc:'',amen:''},after:hotelGallery,
  note:'المعرّف mak يظهر لمكة وmad للمدينة في بطاقة «لو تُهت». لأخذ الإحداثيات: افتح الموقع في خرائط جوجل واضغط مطولاً على الفندق وانسخ الرقمين.',
  fields:[{k:'id',l:'المعرّف',ltr:1},{k:'city',l:'المدينة'},{k:'name',l:'اسم الفندق'},{k:'en',l:'الاسم بالإنجليزية',ltr:1},{k:'addr',l:'العنوان',full:1},{k:'gate',l:'أقرب باب'},{k:'dist',l:'المسافة'},{k:'lat',l:'خط العرض',type:'number',ltr:1},{k:'lng',l:'خط الطول',type:'number',ltr:1},{k:'phone',l:'هاتف الاستقبال',ltr:1},{k:'stay',l:'مدة الإقامة'},{k:'meal',l:'الوجبات'},{k:'stars',l:'عدد النجوم',type:'number'},{k:'cin',l:'موعد الدخول'},{k:'cout',l:'موعد المغادرة'},{k:'wifi',l:'شبكة الإنترنت وكلمة المرور',ltr:1},{k:'desc',l:'وصف الفندق',type:'area',full:1},{k:'amen',l:'الخدمات (سطر لكل خدمة)',type:'area',full:1}]})}
-async function hotelGallery(){const keys=((await IDB.keys())||[]).filter(k=>String(k).startsWith('hotel:'));const box=document.createElement('div');box.innerHTML=`<h3 style="margin-top:18px">صور الفنادق</h3><p class="muted">ارفع حتى 8 صور لكل فندق (الواجهة، الغرف، البهو، المطعم…). تظهر للمعتمرين معرضاً يمكن تقليبه.</p>`+(await Promise.all(HOTELS.map(async h=>{const ks=keys.filter(k=>k.startsWith('hotel:'+h.id+':'));const imgs=await Promise.all(ks.map(k=>IDB.get(k)));return `<div class="edc"><b class="full">${esc(h.name||h.id)}</b><div class="full hthumbs">${ks.map((k,i)=>`<span><img loading="lazy" decoding="async" src="${safeImg(imgs[i])}" alt=""><button data-hdel="${esc(k)}" aria-label="حذف الصورة">×</button></span>`).join('')||(hotDefImgs(h).length?hotDefImgs(h).map(s=>`<span><img src="${s}" alt=""></span>`).join('')+'<span class="muted" style="flex-basis:100%">صور من موقع الفندق الرسمي — لو رفعت صورك هتظهر هي بدلها.</span>':'<span class="muted">لا توجد صور بعد</span>')}</div><label class="btn full">${I(IC.up)} إضافة صور<input type="file" accept="image/*" multiple data-hup="${esc(h.id)}" hidden></label></div>`}))).join('');$('#aPanel').appendChild(box);
+async function hotelGallery(){const keys=((await IDB.keys())||[]).filter(k=>String(k).startsWith('hotel:'));const box=document.createElement('div');box.innerHTML=`<h3 style="margin-top:18px">صور الفنادق</h3><p class="muted">ارفع حتى 8 صور لكل فندق (الواجهة، الغرف، البهو، المطعم…). تظهر للمعتمرين معرضاً يمكن تقليبه.</p>`+(await Promise.all(HOTELS.map(async h=>{const ks=keys.filter(k=>k.startsWith('hotel:'+h.id+':'));const imgs=await Promise.all(ks.map(k=>IDB.get(k)));return `<div class="edc"><b class="full">${esc(h.name||h.id)}</b><div class="full hthumbs">${ks.map((k,i)=>`<span><img src="${safeImg(imgs[i])}" alt=""><button data-hdel="${esc(k)}" aria-label="حذف الصورة">×</button></span>`).join('')||(hotDefImgs(h).length?hotDefImgs(h).map(s=>`<span><img src="${s}" alt=""></span>`).join('')+'<span class="muted" style="flex-basis:100%">صور من موقع الفندق الرسمي — لو رفعت صورك هتظهر هي بدلها.</span>':'<span class="muted">لا توجد صور بعد</span>')}</div><label class="btn full">${I(IC.up)} إضافة صور<input type="file" accept="image/*" multiple data-hup="${esc(h.id)}" hidden></label></div>`}))).join('');$('#aPanel').appendChild(box);
  $$('[data-hup]').forEach(inp=>inp.onchange=async()=>{const fs=[...inp.files].slice(0,8);inp.parentElement.firstChild.textContent='جارٍ الحفظ…';for(const f of fs)await IDB.set('hotel:'+inp.dataset.hup+':'+Date.now()+Math.random().toString(36).slice(2,6),await imgToJpeg(await fileToDataURL(f),1400,.78));aHot()});
  $$('[data-hdel]').forEach(b=>b.onclick=async()=>{await IDB.del(b.dataset.hdel);aHot()})}
 function aStf(){listEditor({title:'المستشارون والمشرفون',key:'cfg_staff',arr:STAFF,blank:{id:'s'+Date.now(),k:'sup',name:'',role:'',bus:'',phone:'+20',fb:'',pic:''},
@@ -4329,7 +4332,7 @@ function smRow(r,i,s){const saved=Object.keys(r.saved);const cands=(r.cands||[])
   :r.dup?`<b class="cf0">⧉ ${esc(r.by)}</b>`
   :`<b class="cf0">✗ لم أعرف صاحبها</b>${r.by?` <small>(${esc(r.by)})</small>`:''}${r.err?` <small>(${esc(r.err)})</small>`:''}${r.mz&&r.mz.name?` — الاسم في المستند: <span dir="ltr">${esc(r.mz.name)}</span>`:''}`;
  const on=!!(SM.sel&&SM.sel.has(r.uid));
- return `<div class="pg ${s}${on?' sel':''}"><img loading="lazy" decoding="async" src="${safeImg(r.img)}" alt="صفحة ${r.page}" data-smzm="${i}" loading="lazy"><div>
+ return `<div class="pg ${s}${on?' sel':''}"><img src="${safeImg(r.img)}" alt="صفحة ${r.page}" data-smzm="${i}" loading="lazy"><div>
   <label class="smck"><input type="checkbox" data-smk="${esc(r.uid)}" ${on?'checked':''} aria-label="تحديد هذه الصفحة"></label><b>${esc(r.file)}${r.of>1?` — صفحة ${r.page} من ${r.of}`:''}</b> <span class="smtag" style="--c:${DCOL[r.type]||'#64748b'}">${esc(DT_AR[r.type]||'غير معروف')}</span>
   <div class="muted">${msg}${r.warn?`<br><b class="cfw">⚠ ${esc(r.warn)}</b>`:''}</div>
   <div class="smsel"><select data-smt="${i}" aria-label="نوع المستند">${Object.entries(DT_AR).map(([k,v])=>`<option value="${k}" ${r.type===k?'selected':''}>${v}</option>`).join('')}</select>
@@ -4365,7 +4368,7 @@ async function bulkUploadFor(p,files,done){if(!files.length)return;openM(`<h2 st
    pg.forEach(x=>pages.push({...x,file:f.name,zone:'auto',saved:{},pids:[p.id],pid:p.id,uid:Date.now().toString(36)+Math.random().toString(36).slice(2,6)}))}
   catch(e){pages.push({file:f.name,err:e.message||'تعذّرت القراءة'})}}
  {let n=0;await runPool(pages.filter(r=>!r.err),OCR_N+1,async r=>{await smReadPage(r);st(`التعرّف على المستندات: ${++n} من ${pages.length}…`)})}
- const drawBu=()=>{$('#buL').innerHTML=pages.map((r,i)=>r.err?`<p class="err">${esc(r.file)}: ${esc(r.err)}</p>`:`<div class="pg ok" style="grid-template-columns:110px 1fr"><img loading="lazy" decoding="async" src="${safeImg(r.img)}" alt=""><div><b>${esc(r.file)}${r.of>1?' — صفحة '+r.page:''}</b>
+ const drawBu=()=>{$('#buL').innerHTML=pages.map((r,i)=>r.err?`<p class="err">${esc(r.file)}: ${esc(r.err)}</p>`:`<div class="pg ok" style="grid-template-columns:110px 1fr"><img src="${safeImg(r.img)}" alt=""><div><b>${esc(r.file)}${r.of>1?' — صفحة '+r.page:''}</b>
   <select data-bt="${i}"><option value="" ${r.type?'':'selected'}>— لا تحفظ هذه الصفحة —</option>${Object.entries(DT_AR).map(([k,v])=>`<option value="${k}" ${r.type===k?'selected':''}>${v}</option>`).join('')}</select>
   ${r.type==='pass'?`<div class="row" style="align-items:center;margin-top:6px"><img data-bfi="${i}" class="smface" alt="الصورة الشخصية"><button class="btn" data-bc="${i}" style="min-height:34px">تعديل قص الصورة</button></div>`:''}</div></div>`).join('')+`<div class="row" style="margin-top:10px"><button class="btn p" id="buS">حفظ في ملف المعتمر</button><button class="btn" id="buX">إلغاء</button></div>`;
   $$('[data-bt]').forEach(s=>s.onchange=()=>{pages[+s.dataset.bt].type=s.value;drawBu()});
@@ -4435,10 +4438,10 @@ function unCardsDraw(k){const e=$('#unPh');if(!e||UN.step!==k)return;const A=unP
 function unUnDraw(k){const box=$('#unUn');if(!box)return;const U=unUnm(unRows(k));
  if(!U.length||SM.busy||UN.busy||(k!=='review'&&unPh(k,'b').st!=='done')){box.innerHTML='';return}
  box.innerHTML=`<div class="unun"><b>${I(IC.trash)} مستندات لم يُتعرف على صاحبها بعد العمليتين: ${U.length}</b><small>المساعد والمطابقة لم يعرفا صاحبها${U.some(r=>r.dup)?' (ومنها نسخ مكررة)':''}. اضغط أي صورة لمعاينتها، أو اختر صاحبها من القائمة بالأسفل — أو احذفها.</small>
-  <div class="ununl">${U.slice(0,12).map(r=>`<img loading="lazy" decoding="async" src="${safeImg(r.img)}" alt="${esc(r.file)}" title="${esc(r.file)}${r.of>1?' — صفحة '+r.page:''}" data-unz="${esc(r.uid)}" loading="lazy">`).join('')}${U.length>12?`<span>+${U.length-12}</span>`:''}</div>
+  <div class="ununl">${U.slice(0,12).map(r=>`<img src="${safeImg(r.img)}" alt="${esc(r.file)}" title="${esc(r.file)}${r.of>1?' — صفحة '+r.page:''}" data-unz="${esc(r.uid)}" loading="lazy">`).join('')}${U.length>12?`<span>+${U.length-12}</span>`:''}</div>
   <button type="button" class="btn d" id="unDel">${I(IC.trash)} حذف المستندات غير المتعرف عليها (${U.length})</button></div>`;
  $('#unDel').onclick=()=>smDelRows(U);
- box.querySelectorAll('[data-unz]').forEach(im=>im.onclick=()=>{const r=SM.docs.find(x=>x.uid===im.dataset.unz);if(r)openM(`<img loading="lazy" decoding="async" src="${safeImg(r.img)}" style="width:100%;border-radius:12px;background:#fff" alt="معاينة">`)})}
+ box.querySelectorAll('[data-unz]').forEach(im=>im.onclick=()=>{const r=SM.docs.find(x=>x.uid===im.dataset.unz);if(r)openM(`<img src="${safeImg(r.img)}" style="width:100%;border-radius:12px;background:#fff" alt="معاينة">`)})}
 /* ---- الكشف: (أ) المساعد يقرأ ← (ب) المطابقة تراجع ---- */
 async function unRosterRun(){if(!UN.rf||SM.busy||UN.busy)return;const A=unPh('roster','a'),B=unPh('roster','b');UN.busy=true;
  A.st='run';A.m='يقرأ الكشف ويستخرج الأسماء…';B.st='wait';B.m='';unCardsDraw('roster');
@@ -4636,7 +4639,7 @@ function aBak(){$('#aPanel').innerHTML=aHead('النسخ الاحتياطي وا
  cloudBox();
  const KEYS={pilgrims:()=>P,cfg_trip:()=>TRIP,cfg_hotels:()=>HOTELS,cfg_meet:()=>MEET,cfg_staff:()=>STAFF,cfg_events:()=>EVD,cfg_sched:()=>SCHED,cfg_tips:()=>TIPS,cfg_fat:()=>CFAT,cfg_theme:()=>THEME,cfg_accts:()=>ACCTS,cfg_brand:()=>BRAND,cfg_groups:()=>GROUPS};
  $('#exp').onclick=async()=>{const o={};for(const k in KEYS)o[k]=KEYS[k]();$('#io').value=JSON.stringify(o);try{await navigator.clipboard.writeText($('#io').value);$('#ioMsg').style.color='var(--g)';$('#ioMsg').textContent='تم النسخ ✓'}catch(_){$('#ioMsg').textContent='النص معروض في المربع — انسخه يدوياً.'}};
- $('#imp').onclick=()=>{try{const o=JSON.parse($('#io').value);if(!o||typeof o!=='object'||!Array.isArray(o.pilgrims))throw new Error('bad');if(!o.pilgrims.every(x=>x&&x.id!=null&&typeof x.name==='string'))throw new Error('bad-pilgrims');if(o.cfg_trip&&typeof o.cfg_trip!=='object')throw new Error('bad-trip');const cur={};for(const k in KEYS)cur[k]=KEYS[k]();try{localStorage.setItem('umrah_backup_before_restore',JSON.stringify({ts:Date.now(),data:cur}))}catch(_){}for(const k in KEYS)if(o[k]!==undefined)store.set(k,o[k]);$('#ioMsg').style.color='var(--g)';$('#ioMsg').textContent='تمت الاستعادة ✓ — اتعمل نسخة احتياطية تلقائية من البيانات القديمة قبل الاستعادة.';setTimeout(()=>location.reload(),800)}catch(_){$('#ioMsg').style.color='#b3261e';$('#ioMsg').textContent='النص غير صالح — لم يتم تغيير أي بيانات. اتأكد إنه نسخة كاملة فيها قائمة المعتمرين.'}};
+ $('#imp').onclick=()=>{try{const o=JSON.parse($('#io').value);if(!o||!Array.isArray(o.pilgrims))throw 0;for(const k in KEYS)if(o[k]!==undefined)store.set(k,o[k]);location.reload()}catch(_){$('#ioMsg').textContent='النص غير صالح.'}};
  const wd=$('#wipeDocs');if(wd)wd.onclick=wipeDocs}
 /* مسح كل المستندات المرفوعة من الجهاز (للمسؤول الرئيسي فقط) — صور الفنادق والأذان لا تُمسح */
 async function wipeDocs(){const ks=((await IDB.keys())||[]).filter(k=>typeof k==='string'&&!/^(hotel|adhan):/.test(k)),ls=Object.keys(localStorage).filter(k=>k.startsWith('umrah_docimg_')),n=ks.length+ls.length;
